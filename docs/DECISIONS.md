@@ -355,7 +355,7 @@ and consequences. Entries that differ from the design artefacts are marked
 - **Decision:**
   - `scripts/coverage_summary.py` reads the reports the suites write (`coverage.json`, Vitest's `coverage-summary.json` and JUnit XML from all three runners) and writes badges at the top of the README and a table under "Test coverage", between marker comments. The table gives tests, lines, branches, functions and the CI gate for each suite.
   - CI runs the same script in each job and appends the table to the run's summary page, so every commit's numbers are visible without downloading artefacts.
-  - Badges are static shields.io images with the measured numbers; only the numbers leave the repository.
+  - Badges are SVG files the script writes to `docs/badges/`, linked by relative path. An earlier version used shields.io images, but they did not render in every viewer, and a local file needs no third-party service. The colours were chosen so white text meets WCAG AA contrast (4.5:1).
 - **Alternatives:** Codecov or Coveralls (live badges, but they need a third-party app, a token and repository settings, which the owner manages); committing a badge from CI (needs write permission for CI, against least privilege).
 - **Consequences:** The README numbers are as of the last `--update-readme`. The CI summary always shows the current run.
 
