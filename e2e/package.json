@@ -2,10 +2,13 @@
   "name": "standard-change-register-e2e",
   "private": true,
   "version": "0.1.0",
-  "description": "Browser automation: UI screenshots for the milestones now; Playwright and axe end-to-end tests in Phase 7.",
+  "description": "Playwright end-to-end, accessibility (axe) and keyboard tests, and the milestone screenshot script.",
   "type": "module",
   "scripts": {
-    "screenshots": "node capture-screenshots.mjs"
+    "test": "playwright test",
+    "report": "playwright show-report",
+    "screenshots": "node capture-screenshots.mjs",
+    "audit": "node axe-audit.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

@@ -10,6 +10,50 @@ each design choice are in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## [Unreleased]
 
+Phases 6 and 7 (Phase 6 is committed on `feat/polish` but not yet merged or tagged).
+
+### Phase 7: end-to-end and accessibility tests, coverage and documentation
+
+See [milestone 7](milestones/07-tests-coverage-docs.md).
+
+#### Added
+
+- **Playwright suite** in `e2e/tests`, run by CI against the production-mode
+  container (29 tests):
+  - `workflows.spec.mjs`: one test per user-story flow, including
+    auto-approval, rejection blocked without a comment then accepted, no
+    self-review, a deactivated catalogue entry leaving the form, filters in
+    the URL, and the audit trail and CSV download;
+  - `accessibility.spec.mjs`: axe (WCAG 2.0–2.2 A and AA) on every route,
+    as each role, in light and dark mode, at 1280 px and 320 px, including
+    error and dialog states. Any violation, or sideways scrolling at 320 px,
+    fails CI;
+  - `keyboard.spec.mjs`: raising a change with the keyboard only, the skip
+    link, and the 320 px menu.
+- **Front-end coverage gate**: `npm run test:coverage` fails below 80% for
+  lines, branches, functions or statements (currently 96% lines, 90% branches).
+- **Coverage in the README**: badges and a table (tests, line, branch and
+  function coverage, and the gate for each suite) built from the real reports
+  by `scripts/coverage_summary.py`. Every CI run shows the same table on its
+  summary page.
+- The **live app URL** at the top of the README, with a Live demo section.
+- `docs/TEST_PLAN.md`: test levels, gates, and every test file mapped to the
+  user story it proves (US1–US10).
+- A front-end **error boundary** (US10): a rendering error shows "Sorry, there
+  is a problem with the service" instead of a blank page.
+- A test that no password, CSRF token or session cookie appears in any log
+  record, even at DEBUG level.
+- CI uploads the `frontend-coverage` and `playwright-report` artefacts.
+
+#### Changed
+
+- The live URL is now `https://standard-change-register-latest.onrender.com`
+  (README, `docs/CI_CD.md` and the accessibility statement).
+- The CI end-to-end job generates its own masked random demo passwords and
+  runs the Playwright suite against the container.
+- Vitest's per-test timeout is 15 s: form-typing tests take about 4 s with
+  coverage instrumentation, so the 5 s default made them flaky.
+
 ### Phase 6: front-end polish, dark mode and accessibility
 
 See [milestone 6](milestones/06-polish-accessibility.md).

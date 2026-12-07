@@ -334,3 +334,34 @@ and consequences. Entries that differ from the design artefacts are marked
   - the top-centre toast covering the app bar controls (2.4.11): now at the bottom.
 - **Also:** A focus ring on everything (white on the blue app bar); 44 px targets for the app bar buttons; a full-width footer with the statement link at the bottom left of every page.
 - **Consequences:** Phase 7 turns the audit into Playwright tests that fail CI on any violation.
+
+## D45. End-to-end tests run against the production-mode container
+
+- **Decision:**
+  - CI runs Playwright against the same image that is deployed, started in production mode (secure cookies, real `SECRET_KEY`).
+  - Demo passwords are random for each run, masked in the logs and passed to both the container and the tests through `E2E_*_PASSWORD`. Locally they default to the development passwords.
+  - Tests run one at a time against one shared database. Each creates its own data with unique titles and puts back anything it changes (the catalogue test reactivates SC-002, and checks first in case an earlier run stopped half-way), so the suite can be rerun against the same container.
+  - Failures keep a trace and screenshots in the `playwright-report` artefact.
+- **Alternatives:** A fresh database per test (needs a reset endpoint, which would be a risk in production); running against `vite dev` (would not test the real build or cookie settings).
+
+## D46. Accessibility tests: every route, role, colour mode and width
+
+- **Decision:** The Phase 6 audit script became `e2e/tests/accessibility.spec.mjs`. There is one test per role, colour mode and width (16 tests), each visiting every route that role can use, plus error and dialog states, and failing with a readable list of every violation. Sideways scrolling at 320 px also fails (1.4.10). Keyboard-only use is tested separately (`keyboard.spec.mjs`), because axe cannot test operability.
+- **Consequences:** Accessibility is now a CI gate rather than a manual step, as the accessibility statement promised.
+
+## D47. Coverage shown in the README from the real reports
+
+- **Context:** The owner wanted test coverage very clear on GitHub.
+- **Decision:**
+  - `scripts/coverage_summary.py` reads the reports the suites write (`coverage.json`, Vitest's `coverage-summary.json` and JUnit XML from all three runners) and writes badges at the top of the README and a table under "Test coverage", between marker comments. The table gives tests, lines, branches, functions and the CI gate for each suite.
+  - CI runs the same script in each job and appends the table to the run's summary page, so every commit's numbers are visible without downloading artefacts.
+  - Badges are static shields.io images with the measured numbers; only the numbers leave the repository.
+- **Alternatives:** Codecov or Coveralls (live badges, but they need a third-party app, a token and repository settings, which the owner manages); committing a badge from CI (needs write permission for CI, against least privilege).
+- **Consequences:** The README numbers are as of the last `--update-readme`. The CI summary always shows the current run.
+
+## D48. Front-end coverage gate and error boundary
+
+- **Decision:**
+  - `npm run test:coverage` (v8) fails below 80% for lines, branches, functions or statements, matching the back end's gate; `src/main.tsx` (only mounts the app) is excluded.
+  - A top-level `ErrorBoundary` (US10) shows a self-contained error page with a full-page link back to the change requests, logs details only to the console, and sets the page title.
+  - The CI job name is unchanged, because it is a required status check in branch protection.

@@ -237,6 +237,11 @@ frontend/coverage/
 # Playwright
 e2e/test-results/
 e2e/playwright-report/
+# JUnit and JSON test reports (read by scripts/coverage_summary.py)
+backend/junit.xml
+backend/coverage.json
+frontend/junit.xml
+e2e/junit.xml
 e2e/blob-report/
 
 # Editors / OS

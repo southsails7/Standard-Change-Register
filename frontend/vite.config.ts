@@ -23,5 +23,18 @@ export default defineConfig({
     setupFiles: ["./tests/setup.ts"],
     include: ["tests/**/*.test.{ts,tsx}"],
     css: false,
+    // Tests that type whole forms take ~4 s with coverage instrumentation, and
+    // CI runners are slower again; 5 s (the default) made them flaky.
+    testTimeout: 15_000,
+    // `npm run test:coverage`: the same 80% gate as the back end (CI fails
+    // below it). json-summary feeds the README coverage table.
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/main.tsx", "src/vite-env.d.ts"],
+      reporter: ["text-summary", "html", "json-summary"],
+      reportsDirectory: "coverage",
+      thresholds: { lines: 80, statements: 80, functions: 80, branches: 80 },
+    },
   },
 });

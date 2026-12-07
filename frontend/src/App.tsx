@@ -1,8 +1,10 @@
-// Application shell: theme (light or dark), server-state cache and routes.
+// Application shell: theme (light or dark), server-state cache, an error
+// boundary (US10) and routes.
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { createQueryClient } from "./api/queryClient";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AppRoutes } from "./routes/AppRoutes";
 import { ColorModeProvider } from "./theme/ColorModeProvider";
 
@@ -13,7 +15,9 @@ export function App() {
   return (
     <ColorModeProvider>
       <QueryClientProvider client={queryClient}>
-        <AppRoutes />
+        <ErrorBoundary>
+          <AppRoutes />
+        </ErrorBoundary>
       </QueryClientProvider>
     </ColorModeProvider>
   );

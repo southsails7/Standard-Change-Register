@@ -1,5 +1,14 @@
 # Standard Change Register
 
+[![CI](https://github.com/southsails7/Standard-Change-Register/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/southsails7/Standard-Change-Register/actions/workflows/ci.yml)
+[![Live demo](https://img.shields.io/badge/live%20demo-Render-46e3b7)](https://standard-change-register-latest.onrender.com/login)
+![WCAG 2.2 AA: axe clean](https://img.shields.io/badge/WCAG%202.2%20AA-axe%20clean-brightgreen)
+<!-- badges:start -->
+![tests: 589 passed](https://img.shields.io/badge/tests-589%20passed-brightgreen) ![back-end coverage: 99%](https://img.shields.io/badge/back--end%20coverage-99%25-brightgreen) ![front-end coverage: 96%](https://img.shields.io/badge/front--end%20coverage-96%25-brightgreen)
+<!-- badges:end -->
+
+**Live app: [standard-change-register-latest.onrender.com/login](https://standard-change-register-latest.onrender.com/login)**
+
 A proof-of-concept web application that removes unnecessary security assurance
 for low-risk production changes. Engineers raise change requests; a change that
 matches an active entry in a pre-approved **standard change catalogue** is
@@ -24,6 +33,44 @@ classified low risk and approved automatically, while anything else goes to a
 
 Every page has a **Dark mode** button in the app bar; the app follows your
 device's setting until you choose.
+
+## Live demo
+
+The app runs on Render at **<https://standard-change-register-latest.onrender.com/login>**.
+
+- It is on Render's free tier, so after a quiet spell the first request can
+  take about a minute while the service wakes up.
+- Sign in with one of the [demo accounts](#demo-accounts). The production
+  passwords are set as Render environment variables and are not published in
+  this repository; the development passwords in the table only work locally.
+- `GET https://standard-change-register-latest.onrender.com/api/health` shows the deployed version (the commit SHA).
+- Each push to `main` that passes CI is deployed automatically (see
+  [Deployment](#deployment)).
+
+## Test coverage
+
+Every pull request must pass all of these in CI before it can be merged. Back
+end and front end both **fail CI below 80% coverage**.
+
+<!-- coverage:start -->
+![tests: 589 passed](https://img.shields.io/badge/tests-589%20passed-brightgreen) ![back-end coverage: 99%](https://img.shields.io/badge/back--end%20coverage-99%25-brightgreen) ![front-end coverage: 96%](https://img.shields.io/badge/front--end%20coverage-96%25-brightgreen)
+
+| Suite | Tests | Lines | Branches | Functions | CI gate |
+|---|---|---|---|---|---|
+| Back end (pytest: unit + integration) | 414 passed | ✅ 99.5% (2170/2182) | ✅ 96.6% (228/236) | – | Total (lines + branches) ≥ 80% |
+| Front end (Vitest + Testing Library) | 146 passed | ✅ 96.3% (624/648) | ✅ 90.0% (440/489) | ✅ 95.3% (262/275) | Lines, branches, functions and statements ≥ 80% |
+| End to end (Playwright: workflows, axe WCAG 2.2 AA, keyboard) | 29 passed | – | – | – | Every test passes |
+
+_Last updated 07 December 2026 from a full local run (`python scripts/coverage_summary.py --update-readme`). Every CI run publishes the same table on its summary page._
+<!-- coverage:end -->
+
+- **What each test proves:** [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md) maps
+  every test file to the user stories (US1–US10) and the expected result.
+- **Reports for each CI run:** open a run on the
+  [Actions tab](https://github.com/southsails7/Standard-Change-Register/actions/workflows/ci.yml).
+  The summary page shows this table for that commit, and the artefacts
+  contain the HTML coverage reports (`backend-coverage`, `frontend-coverage`)
+  and the Playwright report (`playwright-report`).
 
 ## Architecture
 
@@ -129,13 +176,13 @@ data. The schema and seed data are described in [`docs/DATABASE.md`](docs/DATABA
 
 | What | Command (directory) |
 |---|---|
-| Back-end tests + coverage (≥ 80%) | `pytest --cov --cov-fail-under=80` (`backend/`) |
+| Back-end tests + coverage (≥ 80%) | `pytest --cov --cov-report=json --junitxml=junit.xml --cov-fail-under=80` (`backend/`) |
 | Python formatting | `black --check .` (`backend/`) |
 | Python lint | `flake8` (`backend/`) |
-| Front-end tests | `npm test` (`frontend/`) |
+| Front-end tests + coverage (≥ 80%) | `npm run test:coverage` (`frontend/`; `npm test` runs them without coverage) |
 | Front-end lint / format / types | `npm run lint`, `npm run format:check`, `npx tsc --noEmit` (`frontend/`) |
-| Accessibility audit (axe, every page, light and dark, 320 px) | `node axe-audit.mjs http://localhost:8000` (`e2e/`, against a running development container) |
-| End-to-end tests in CI | Added in Phase 7 |
+| End-to-end, accessibility (axe) and keyboard tests | `npm ci`, then `BASE_URL=http://localhost:8000 PW_CHANNEL=chrome npx playwright test` (`e2e/`, against a running development container; `npx playwright show-report` opens the report) |
+| Refresh the coverage table above | `python scripts/coverage_summary.py --update-readme` (repository root, after running the three suites) |
 
 ### Pre-commit hooks
 
