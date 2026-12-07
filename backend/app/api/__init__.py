@@ -3,10 +3,17 @@
 from flask import Blueprint, Flask
 
 from app.api.auth import auth_bp
+from app.api.catalogue import catalogue_bp
+from app.api.change_requests import change_requests_bp
 from app.api.health import health_bp
 
 #: Every API blueprint, registered under ``/api`` by ``register_api``.
-API_BLUEPRINTS: tuple[Blueprint, ...] = (health_bp, auth_bp)
+API_BLUEPRINTS: tuple[Blueprint, ...] = (
+    health_bp,
+    auth_bp,
+    catalogue_bp,
+    change_requests_bp,
+)
 
 
 def register_api(app: Flask) -> None:

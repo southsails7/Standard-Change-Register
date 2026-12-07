@@ -137,5 +137,173 @@ the login response. 401 if nobody is signed in or the session has expired.
 
 ---
 
-*Change request, review, admin and audit endpoints are documented here as
-they are built (Phases 3–5).*
+## Products and catalogue (dropdowns)
+
+### `GET /api/products`
+
+Any signed-in user. Active products in name order. A deactivated product
+cannot receive new requests, so it is not listed.
+
+```json
+{ "items": [ { "id": 1, "name": "Case Portal", "description": "Caseworker web application for managing cases." } ] }
+```
+
+### `GET /api/standard-changes`
+
+Any signed-in user. Active catalogue entries in code order. A deactivated
+entry can no longer be matched, so it is not listed.
+
+```json
+{ "items": [ { "id": 4, "code": "SC-004", "title": "Minor user interface change", "description": "Small front-end change..." } ] }
+```
+
+---
+
+## Change requests (US2–US4)
+
+### Change request object
+
+Every change request endpoint returns this shape. List items omit `reviews`
+and `actions`.
+
+```json
+{
+  "id": 13,
+  "reference": "CR-0013",
+  "title": "Add reset button to the appeal form",
+  "description": "Front-end only: adds a Reset form button.",
+  "status": "auto_approved",
+  "risk_level": "low",
+  "planned_date": "2026-12-14",
+  "created_at": "2026-12-07T17:01:24Z",
+  "updated_at": "2026-12-07T17:01:25Z",
+  "product": { "id": 1, "name": "Case Portal" },
+  "requester": { "id": 1, "name": "Alice W" },
+  "standard_change": { "id": 4, "code": "SC-004", "title": "Minor user interface change" },
+  "reviews": [
+    { "id": 3, "decision": "rejected", "comment": "Scope it down.", "decided_at": "2026-12-06T10:00:00Z", "reviewer": { "id": 2, "name": "Bob W" } }
+  ],
+  "actions": ["implement"]
+}
+```
+
+- `status` is one of: `draft`, `auto_approved`, `pending_review`, `approved`,
+  `rejected` or `implemented`. `submitted` is never stored, because classification
+  happens in the same transaction as the submit.
+- `risk_level` is `null` until the request is submitted.
+- `standard_change` is `null` for "Something else".
+- `actions` lists what the signed-in user may do next: `edit`, `submit` and/or
+  `implement`. The server works this out from the workflow rules, so the UI never
+  repeats them. It is empty for anyone but the requester.
+- Timestamps are UTC (ISO 8601). `planned_date` is a calendar date, compared
+  with today's date in Europe/London.
+
+### `GET /api/change-requests`
+
+Any signed-in user. Newest first. **Engineers see only their own requests;
+reviewers and admins see everyone's.**
+
+| Query | Rules |
+|---|---|
+| `page` | Whole number ≥ 1, default 1 |
+| `page_size` | 1–100, default 20 |
+
+```json
+{ "items": [ { "...": "change request object" } ], "total": 14, "page": 1, "page_size": 20, "pages": 1 }
+```
+
+The `q`, `status`, `product_id`, `planned_from` and `planned_to` filters are
+added in Phase 5.
+
+### `POST /api/change-requests`
+
+Engineers only (CSRF token required). Saves a **draft** with the next
+reference. Audit: `CR_CREATED`.
+
+```json
+{
+  "product_id": 1,
+  "title": "Add reset button to the appeal form",
+  "description": "Front-end only: adds a Reset form button.",
+  "planned_date": "2026-12-14",
+  "standard_change_id": 4
+}
+```
+
+| Field | Rules |
+|---|---|
+| `product_id` | Required; must be an **active** product |
+| `title` | Required, 5–120 characters after trimming |
+| `description` | Required, 10–2000 characters after trimming |
+| `planned_date` | Required, `YYYY-MM-DD`, today or later (Europe/London) |
+| `standard_change_id` | An **active** catalogue entry, or `null` for "Something else" |
+
+**201 Created**: the change request object, with `actions: ["edit", "submit"]`.
+
+| Status | When |
+|---|---|
+| 403 `FORBIDDEN` | Not an engineer |
+| 422 `VALIDATION_ERROR` | For example `{"title": "Title must be at least 5 characters", "planned_date": "Planned date must be today or in the future", "standard_change_id": "Select a type of change from the list, or choose Something else"}` |
+
+### `GET /api/change-requests/<id>`
+
+Any signed-in user. Returns the change request object with its reviews.
+
+| Status | When |
+|---|---|
+| 403 `FORBIDDEN` | An engineer asking for someone else's request: "You can only view your own change requests." |
+| 404 `NOT_FOUND` | No such request |
+
+### `PATCH /api/change-requests/<id>`
+
+Requester only (CSRF token required). Edits a `draft` or `rejected` request.
+Send only the fields to change; the rules are the same as for create.
+`"standard_change_id": null` switches to "Something else". **Editing a
+rejected request returns it to `draft`**, ready to submit again. Audit:
+`CR_UPDATED`, with the names of the changed fields (and
+`previous_status: "rejected"` when it reopens a rejected request).
+
+```json
+{ "title": "Add a reset button to the appeal form" }
+```
+
+| Status | When |
+|---|---|
+| 403 `FORBIDDEN` | Not an engineer, or not the requester: "You can only change your own change requests." |
+| 409 `CONFLICT` | "CR-0003 cannot be edited because it is auto-approved. Only draft and rejected requests can be edited." |
+| 422 `VALIDATION_ERROR` | Invalid field, an empty body ("Change at least one field.") or `null` for a required field |
+
+### `POST /api/change-requests/<id>/submit`
+
+Requester only (CSRF token required). No body. Submits a draft and
+**classifies it straight away**:
+
+| Type of change | Result | Audit |
+|---|---|---|
+| Matches an active standard change | `risk_level: "low"`, `status: "auto_approved"` | `CR_SUBMITTED`, `CR_AUTO_APPROVED` (`{"standard_change": "SC-004"}`) |
+| "Something else" | `risk_level: "high"`, `status: "pending_review"` | `CR_SUBMITTED`, `CR_SENT_FOR_REVIEW` (`{"reason": "no_standard_change"}`) |
+| A standard change deactivated since the draft was saved | `risk_level: "high"`, `status: "pending_review"` | `CR_SUBMITTED`, `CR_SENT_FOR_REVIEW` (`{"reason": "standard_change_inactive", "standard_change": "SC-007"}`) |
+
+| Status | When |
+|---|---|
+| 403 `FORBIDDEN` | Not an engineer, or not the requester |
+| 409 `CONFLICT` | Not a draft, for example "CR-0013 cannot be submitted because it is auto-approved." A rejected request must be edited first. |
+| 422 `VALIDATION_ERROR` | The planned date has passed since the draft was saved |
+
+### `POST /api/change-requests/<id>/implement`
+
+Requester only (CSRF token required). No body. Moves an `auto_approved` or
+`approved` request to `implemented`. Audit: `CR_IMPLEMENTED`.
+
+| Status | When |
+|---|---|
+| 403 `FORBIDDEN` | Not an engineer, or not the requester |
+| 409 `CONFLICT` | Not approved, for example "CR-0010 cannot be marked as implemented because it is pending review." |
+
+Every change request audit row has `change_request_id` set and includes
+`"reference"` in its details.
+
+---
+
+*Review, admin, dashboard and audit endpoints are documented here as they are
+built (Phases 4–5).*

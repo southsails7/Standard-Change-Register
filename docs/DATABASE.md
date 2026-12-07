@@ -88,7 +88,7 @@ never disagree.
 | user_id | INTEGER | FK → users.id, NOT NULL |
 | change_request_id | INTEGER | FK → change_requests.id, NULL |
 | action | VARCHAR(50) | NOT NULL; UPPER_SNAKE_CASE (see `AuditAction`) |
-| details | TEXT | NULL; JSON object |
+| details | TEXT | NULL; JSON object. Change request actions always include `reference` |
 | created_at | DATETIME | NOT NULL, indexed |
 
 Insert-only is enforced at three levels:
@@ -146,7 +146,9 @@ transaction. The data is defined in `app/seed/data.py`:
 - **Products:** Case Portal, Platform, Citizen Notifications.
 - **Catalogue:** SC-001 to SC-006 active, SC-007 inactive.
 - **Change requests:** CR-0001 to CR-0012 covering every stored status, with
-  matching reviews and a full audit trail.
+  matching reviews and a full audit trail. Submitted requests are classified by
+  the app's own `StandardChangeMatchClassifier`, so seeded risk levels always
+  follow the real rule (D24).
 
 Dates are relative to the day the seed runs, so the demo always shows current
 data after Render restarts.

@@ -1,0 +1,91 @@
+// TanStack Query hooks for change requests and the catalogue lists.
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+
+import { listProducts, listStandardChanges } from "../api/catalogue";
+import {
+  createChangeRequest,
+  getChangeRequest,
+  implementChangeRequest,
+  listChangeRequests,
+  submitChangeRequest,
+  updateChangeRequest,
+  type ChangeRequestDetail,
+  type ChangeRequestInput,
+} from "../api/changeRequests";
+
+/** Cache keys, so every list and detail can be refreshed after a change. */
+export const changeRequestKeys = {
+  all: ["change-requests"] as const,
+  list: (page: number, pageSize: number) =>
+    ["change-requests", "list", page, pageSize] as const,
+  detail: (id: number) => ["change-requests", "detail", id] as const,
+};
+
+export function useChangeRequests(page: number, pageSize: number) {
+  return useQuery({
+    queryKey: changeRequestKeys.list(page, pageSize),
+    queryFn: () => listChangeRequests(page, pageSize),
+    placeholderData: keepPreviousData, // keep the table steady while paging
+  });
+}
+
+export function useChangeRequest(id: number) {
+  return useQuery({
+    queryKey: changeRequestKeys.detail(id),
+    queryFn: () => getChangeRequest(id),
+  });
+}
+
+export function useProducts() {
+  return useQuery({ queryKey: ["products"], queryFn: listProducts });
+}
+
+export function useStandardChanges() {
+  return useQuery({ queryKey: ["standard-changes"], queryFn: listStandardChanges });
+}
+
+/** After any change: store the new detail and refetch the lists. */
+function useStoreResult() {
+  const queryClient = useQueryClient();
+  return (detail: ChangeRequestDetail) => {
+    queryClient.setQueryData(changeRequestKeys.detail(detail.id), detail);
+    void queryClient.invalidateQueries({ queryKey: [...changeRequestKeys.all, "list"] });
+  };
+}
+
+export function useCreateChangeRequest() {
+  const store = useStoreResult();
+  return useMutation({
+    mutationFn: (body: ChangeRequestInput) => createChangeRequest(body),
+    onSuccess: store,
+  });
+}
+
+export function useUpdateChangeRequest(id: number) {
+  const store = useStoreResult();
+  return useMutation({
+    mutationFn: (body: Partial<ChangeRequestInput>) => updateChangeRequest(id, body),
+    onSuccess: store,
+  });
+}
+
+export function useSubmitChangeRequest() {
+  const store = useStoreResult();
+  return useMutation({
+    mutationFn: (id: number) => submitChangeRequest(id),
+    onSuccess: store,
+  });
+}
+
+export function useImplementChangeRequest() {
+  const store = useStoreResult();
+  return useMutation({
+    mutationFn: (id: number) => implementChangeRequest(id),
+    onSuccess: store,
+  });
+}

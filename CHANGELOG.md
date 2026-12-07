@@ -10,6 +10,46 @@ each design choice are in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## [Unreleased]
 
+Phase 3: raising, editing, submitting and implementing change requests.
+See [milestone 3](milestones/03-change-requests.md).
+
+### Added
+
+- Change request API (US2–US4):
+  - `GET /api/change-requests`: paged, newest first; engineers see only their own requests;
+  - `POST /api/change-requests`: saves a draft with the next CR reference;
+  - `GET /api/change-requests/<id>`: includes the reviews and the actions the user may take;
+  - `PATCH /api/change-requests/<id>`: edits a draft or rejected request;
+  - `POST /api/change-requests/<id>/submit`: submits and classifies the request;
+  - `POST /api/change-requests/<id>/implement`: marks an approved request as implemented.
+- `GET /api/products` and `GET /api/standard-changes`: active items for the form dropdowns.
+- Risk classification as an injected strategy (`RiskClassifier`, `StandardChangeMatchClassifier`).
+  Requests that match an active catalogue entry are auto-approved; everything
+  else goes to review.
+- One state machine (`workflow.py`) for every status change; invalid moves return 409.
+- Audit entries: `CR_CREATED`, `CR_UPDATED`, `CR_SUBMITTED`, `CR_AUTO_APPROVED`,
+  `CR_SENT_FOR_REVIEW` and `CR_IMPLEMENTED`.
+- A pagination helper shared by every list.
+- Front end:
+  - "My change requests" list with status chips and paging;
+  - "Raise a change" form with a live message saying whether the change will be auto-approved;
+  - change request page with Submit, Edit and Mark as implemented;
+  - edit page.
+
+### Changed
+
+- The seed classifies requests with the real classifier instead of setting
+  risk directly (replaces D22).
+- `/` now opens the change request list. The Phase 2 welcome page is removed.
+- Navigation notices can show errors as well as confirmations.
+- UI screenshots at the start and end of each phase, and a retrospective, in
+  every milestone file. `e2e/capture-screenshots.mjs` (Playwright, pinned)
+  recaptures them.
+- Prettier accepts either line ending (`endOfLine: auto`), so Windows checkouts
+  with `core.autocrlf` pass the pre-commit hook.
+
+## [0.0.2] - 2026-12-07
+
 Phase 2: data model, seed data and sign-in.
 See [milestone 2](milestones/02-models-auth-seed.md).
 
@@ -78,5 +118,6 @@ See [milestone 1](milestones/01-repo-scaffold-ci-skeleton-hello-world.md).
   - CD: pushes the image to GHCR, deploys to Render and runs a smoke test.
 - Pre-commit hooks for black, flake8, ESLint, Prettier and `tsc`.
 
-[Unreleased]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.1...HEAD
+[Unreleased]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.2...HEAD
+[0.0.2]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.1...0.0.2
 [0.0.1]: https://github.com/southsails7/Standard-Change-Register/releases/tag/0.0.1

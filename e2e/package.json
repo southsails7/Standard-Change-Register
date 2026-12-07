@@ -1,0 +1,13 @@
+{
+  "name": "standard-change-register-e2e",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Browser automation: UI screenshots for the milestones now; Playwright and axe end-to-end tests in Phase 7.",
+  "type": "module",
+  "scripts": {
+    "screenshots": "node capture-screenshots.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}

@@ -1,26 +1,28 @@
-"""Data access for standard changes (the catalogue).
-
-Phase 2 only needs to create rows (for the seed). Later phases add the queries
-their services need to the protocol and the class.
-"""
+"""Data access for standard changes (the catalogue)."""
 
 from __future__ import annotations
 
 from typing import Protocol
+
+from sqlalchemy import select
 
 from app.models import StandardChange
 from app.repositories.base import SqlAlchemyRepository
 
 
 class StandardChangeRepository(Protocol):
-    """Interface for standard changes (the catalogue) data access."""
+    """Interface for catalogue data access."""
 
     def get(self, entity_id: int) -> StandardChange | None:
-        """Return the row with this ID, or None."""
+        """Return the entry with this ID, or None."""
         ...
 
     def add(self, entity: StandardChange) -> StandardChange:
-        """Stage a new row."""
+        """Stage a new entry."""
+        ...
+
+    def list_active(self) -> list[StandardChange]:
+        """Return active entries in code order (SC-001 first)."""
         ...
 
 
@@ -28,3 +30,12 @@ class SqlAlchemyStandardChangeRepository(SqlAlchemyRepository[StandardChange]):
     """``StandardChangeRepository`` backed by SQLAlchemy."""
 
     model = StandardChange
+
+    def list_active(self) -> list[StandardChange]:
+        """Active catalogue entries, in code order."""
+        statement = (
+            select(StandardChange)
+            .where(StandardChange.is_active)
+            .order_by(StandardChange.code)
+        )
+        return list(self._session.scalars(statement))
