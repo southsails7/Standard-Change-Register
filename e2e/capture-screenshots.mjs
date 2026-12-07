@@ -10,7 +10,7 @@
 // have their documented development passwords.
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { chromium } from "@playwright/test";
 
@@ -364,6 +364,26 @@ async function release006(page, shot) {
   await shot("skip-link-focused");
 }
 
+/** Phase 7: the test reports (run the three suites first) and the statement. */
+async function release007(page, shot) {
+  const report = (...parts) =>
+    pathToFileURL(path.join(here, "..", ...parts)).href;
+
+  await page.goto(report("e2e", "playwright-report", "index.html"));
+  await page.getByText("passed", { exact: false }).first().waitFor();
+  await shot("playwright-report");
+
+  await page.goto(report("backend", "htmlcov", "index.html"));
+  await shot("backend-coverage-report");
+
+  await page.goto(report("frontend", "coverage", "index.html"));
+  await shot("frontend-coverage-report");
+
+  await page.goto("/accessibility");
+  await page.getByRole("heading", { level: 1 }).waitFor();
+  await shot("accessibility-statement-live-url");
+}
+
 const RELEASES = {
   "phase-1": release001,
   "phase-2": release002,
@@ -371,6 +391,7 @@ const RELEASES = {
   "phase-4": release004,
   "phase-5": release005,
   "phase-6": release006,
+  "phase-7": release007,
 };
 
 async function main() {

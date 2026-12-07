@@ -59,8 +59,8 @@ export function AccessibilityPage() {
           </Typography>
           <Typography>
             This accessibility statement applies to the Standard Change Register at{" "}
-            <ExternalLink href="https://standard-change-register.onrender.com">
-              standard-change-register.onrender.com
+            <ExternalLink href="https://standard-change-register-latest.onrender.com">
+              standard-change-register-latest.onrender.com
             </ExternalLink>
             , an internal tool for raising, classifying and reviewing production changes.
           </Typography>

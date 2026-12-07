@@ -9,9 +9,9 @@ This matches the pipeline diagram in
 
 | Job | Steps | Fails when |
 |---|---|---|
-| `backend` | Python 3.12 → `pip install` → `black --check` → `flake8` → `pytest --cov --cov-fail-under=80` → upload coverage artefact | Formatting, lint, a test, or coverage < 80% |
-| `frontend` | Node 26 → `npm ci` → `npm run lint` → `npm run format:check` → `npx tsc --noEmit` → `npm test` → `npm run build` | Lint, formatting, types, a test, or the build |
-| `e2e-accessibility` | Build the image → run it → wait for `/api/health` → check the SPA is served. *(Phase 7 adds Playwright + axe and uploads the HTML report.)* | The container does not become healthy |
+| `backend` | Python 3.12 → `pip install` → `black --check` → `flake8` → `pytest --cov --cov-fail-under=80` (also JSON and JUnit reports) → coverage table on the run summary → upload `backend-coverage` artefact | Formatting, lint, a test, or coverage < 80% |
+| `frontend` | Node 26 → `npm ci` → `npm run lint` → `npm run format:check` → `npx tsc --noEmit` → `npm run test:coverage` → coverage table on the run summary → upload `frontend-coverage` artefact → `npm run build` | Lint, formatting, types, a test, coverage < 80% (lines, branches, functions or statements), or the build |
+| `e2e-accessibility` | Build the image → generate random demo passwords (masked) → run the container in production mode → wait for `/api/health` → check the SPA is served → install Playwright and Chromium → run `e2e/tests` (workflows, axe on every route in light and dark mode at 1280 px and 320 px, keyboard-only) → results on the run summary → upload `playwright-report` (HTML report, plus traces and screenshots of any failure) | The container does not become healthy, any end-to-end test fails, or axe finds any WCAG 2.2 AA violation |
 | `docker` | Runs after the three jobs above: multi-stage build with Buildx → Trivy scan | Any **CRITICAL** vulnerability that has a fix |
 
 ### CD: `.github/workflows/cd.yml` (after CI succeeds on a push to `main`)
@@ -89,7 +89,7 @@ itself.
 - GitHub → repository → **Settings** → **Secrets and variables** → **Actions**:
   - **Secret** `RENDER_DEPLOY_HOOK_URL` = the deploy hook URL.
   - **Variable** (Variables tab) `RENDER_APP_URL` = the service URL, for example
-    `https://standard-change-register.onrender.com`.
+    `https://standard-change-register-latest.onrender.com` (sign in at `https://standard-change-register-latest.onrender.com/login`).
 - Re-run the last CD workflow (Actions → CD → **Re-run jobs**). It should end
   with "Smoke test passed".
 
