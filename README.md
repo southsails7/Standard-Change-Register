@@ -87,6 +87,7 @@ To have Flask serve the front end itself instead (as in production), run
 
 | `DEMO_ENGINEER_PASSWORD` | `Engineer-demo-1` in development; **required in production** | Password for the seeded engineer, Alice W. |
 | `DEMO_REVIEWER_PASSWORD` | `Reviewer-demo-1` in development; **required in production** | Password for the reviewer, Bob W. |
+| `DEMO_REVIEWER2_PASSWORD` | `Reviewer-demo-2` in development; **required in production** | Password for the second reviewer, Charlie W. |
 | `DEMO_ADMIN_PASSWORD` | `Admin-demo-1` in development; **required in production** | Password for the admin, Eve W. |
 
 The demo passwords are only read when the database is first seeded. In
@@ -101,6 +102,7 @@ All data is fictional. The passwords below are the **development defaults**
 |---|---|---|---|
 | Alice W | `alice.w@standardchangeregister.com` | Engineer | `Engineer-demo-1` |
 | Bob W | `bob.w@standardchangeregister.com` | Security Reviewer | `Reviewer-demo-1` |
+| Charlie W | `charlie.w@standardchangeregister.com` | Security Reviewer | `Reviewer-demo-2` |
 | Eve W | `eve.w@standardchangeregister.com` | Admin | `Admin-demo-1` |
 
 Five wrong passwords in a row lock an account for 15 minutes. Restart the

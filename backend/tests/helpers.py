@@ -12,6 +12,10 @@ from app.config import TestingConfig
 #: Seeded accounts and their test passwords (from TestingConfig).
 ENGINEER = ("alice.w@standardchangeregister.com", TestingConfig.DEMO_ENGINEER_PASSWORD)
 REVIEWER = ("bob.w@standardchangeregister.com", TestingConfig.DEMO_REVIEWER_PASSWORD)
+REVIEWER2 = (
+    "charlie.w@standardchangeregister.com",
+    TestingConfig.DEMO_REVIEWER2_PASSWORD,
+)
 ADMIN = ("eve.w@standardchangeregister.com", TestingConfig.DEMO_ADMIN_PASSWORD)
 
 

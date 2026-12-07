@@ -159,7 +159,7 @@ entry can no longer be matched, so it is not listed.
 
 ---
 
-## Change requests (US2–US4)
+## Change requests (US2–US4, US6)
 
 ### Change request object
 
@@ -193,8 +193,9 @@ and `actions`.
 - `risk_level` is `null` until the request is submitted.
 - `standard_change` is `null` for "Something else".
 - `actions` lists what the signed-in user may do next: `edit`, `submit` and/or
-  `implement`. The server works this out from the workflow rules, so the UI never
-  repeats them. It is empty for anyone but the requester.
+  `implement` for the requester, or `review` for **another** reviewer while the
+  request is `pending_review`. The server works this out from the workflow
+  rules, so the UI never repeats them.
 - Timestamps are UTC (ISO 8601). `planned_date` is a calendar date, compared
   with today's date in Europe/London.
 
@@ -217,8 +218,8 @@ added in Phase 5.
 
 ### `POST /api/change-requests`
 
-Engineers only (CSRF token required). Saves a **draft** with the next
-reference. Audit: `CR_CREATED`.
+Engineers and reviewers (CSRF token required; D32). Saves a **draft** with
+the next reference. Audit: `CR_CREATED`.
 
 ```json
 {
@@ -242,7 +243,7 @@ reference. Audit: `CR_CREATED`.
 
 | Status | When |
 |---|---|
-| 403 `FORBIDDEN` | Not an engineer |
+| 403 `FORBIDDEN` | An admin (admins do not raise requests) |
 | 422 `VALIDATION_ERROR` | For example `{"title": "Title must be at least 5 characters", "planned_date": "Planned date must be today or in the future", "standard_change_id": "Select a type of change from the list, or choose Something else"}` |
 
 ### `GET /api/change-requests/<id>`
@@ -269,7 +270,7 @@ rejected request returns it to `draft`**, ready to submit again. Audit:
 
 | Status | When |
 |---|---|
-| 403 `FORBIDDEN` | Not an engineer, or not the requester: "You can only change your own change requests." |
+| 403 `FORBIDDEN` | An admin, or not the requester: "You can only change your own change requests." |
 | 409 `CONFLICT` | "CR-0003 cannot be edited because it is auto-approved. Only draft and rejected requests can be edited." |
 | 422 `VALIDATION_ERROR` | Invalid field, an empty body ("Change at least one field.") or `null` for a required field |
 
@@ -286,8 +287,8 @@ Requester only (CSRF token required). No body. Submits a draft and
 
 | Status | When |
 |---|---|
-| 403 `FORBIDDEN` | Not an engineer, or not the requester |
-| 409 `CONFLICT` | Not a draft, for example "CR-0013 cannot be submitted because it is auto-approved." A rejected request must be edited first. |
+| 403 `FORBIDDEN` | An admin, or not the requester |
+| 409 `CONFLICT` | Not a draft, for example "CR-0014 cannot be submitted because it is auto-approved." A rejected request must be edited first. |
 | 422 `VALIDATION_ERROR` | The planned date has passed since the draft was saved |
 
 ### `POST /api/change-requests/<id>/implement`
@@ -297,7 +298,7 @@ Requester only (CSRF token required). No body. Moves an `auto_approved` or
 
 | Status | When |
 |---|---|
-| 403 `FORBIDDEN` | Not an engineer, or not the requester |
+| 403 `FORBIDDEN` | An admin, or not the requester |
 | 409 `CONFLICT` | Not approved, for example "CR-0010 cannot be marked as implemented because it is pending review." |
 
 Every change request audit row has `change_request_id` set and includes
@@ -305,5 +306,63 @@ Every change request audit row has `change_request_id` set and includes
 
 ---
 
-*Review, admin, dashboard and audit endpoints are documented here as they are
-built (Phases 4–5).*
+## Security reviews (US5, US6)
+
+Reviewers only. Engineers and admins get 403.
+
+### `GET /api/reviews/queue`
+
+Requests in `pending_review`, **oldest first** (by `created_at`), paged with
+`page` and `page_size` as for the change request list. Each item is a change
+request object plus:
+
+- `days_waiting`: whole days since the request was raised, counted in
+  Europe/London dates;
+- `can_review`: `false` for the signed-in reviewer's own requests (rule 5).
+  They stay in the queue, so it shows everything that is pending.
+
+```json
+{
+  "items": [
+    { "id": 9, "reference": "CR-0009", "status": "pending_review", "...": "...", "days_waiting": 4, "can_review": true },
+    { "id": 13, "reference": "CR-0013", "requester": { "id": 2, "name": "Bob W" }, "...": "...", "days_waiting": 3, "can_review": false }
+  ],
+  "total": 4, "page": 1, "page_size": 20, "pages": 1
+}
+```
+
+### `POST /api/change-requests/<id>/reviews`
+
+Approve or reject a pending request (CSRF token required).
+
+```json
+{ "decision": "rejected", "comment": "Use the internal load balancer." }
+```
+
+| Field | Rules |
+|---|---|
+| `decision` | Required: `approved` or `rejected` |
+| `comment` | Optional to approve, **required to reject**; 10–1000 characters after trimming. A blank comment counts as none. |
+
+**201 Created**: the updated change request object, with the new review first
+in `reviews`. The request moves to `approved` or `rejected`, a `reviews` row is
+written, and the audit log gets `CR_APPROVED` or `CR_REJECTED` (details:
+`reference`, plus `comment` when given). After a rejection the requester can
+edit the request, which returns it to draft.
+
+| Status | When |
+|---|---|
+| 403 `FORBIDDEN` | Not a reviewer; or **your own request**: "You cannot review your own change request. Another reviewer must decide it." This attempt is audited as `REVIEW_BLOCKED` (`{"reason": "own_request"}`) and logged at WARNING. |
+| 404 `NOT_FOUND` | No such request |
+| 409 `CONFLICT` | Not pending review, for example "CR-0009 cannot be reviewed because it is approved."; or another reviewer decided it at the same moment: "CR-0009 has already been reviewed by someone else." |
+| 422 `VALIDATION_ERROR` | `{"comment": "Enter a comment explaining why you are rejecting it"}`, `{"comment": "Comment must be at least 10 characters"}` or an unknown `decision` |
+
+**Two reviewers at once (rule 7).** The status check is part of the update
+itself (`UPDATE change_requests SET status = ... WHERE id = ... AND status =
+'pending_review'`). If two decisions arrive together, only one update matches a
+row; the other gets 409 and writes nothing.
+
+---
+
+*Admin, dashboard and audit endpoints are documented here as they are built
+(Phase 5).*

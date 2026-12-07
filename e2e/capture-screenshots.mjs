@@ -22,6 +22,10 @@ const BOB = {
   email: "bob.w@standardchangeregister.com",
   password: "Reviewer-demo-1",
 };
+const CHARLIE = {
+  email: "charlie.w@standardchangeregister.com",
+  password: "Reviewer-demo-2",
+};
 const DESKTOP = { width: 1280, height: 800 };
 const MOBILE = { width: 320, height: 640 }; // WCAG 1.4.10 reflow width
 
@@ -167,10 +171,64 @@ async function release003(page, shot) {
   await shot("reviewer-all-change-requests");
 }
 
+/** Phase 4: review queue, decisions, own-request rule, reviewer raising. */
+async function release004(page, shot) {
+  await signIn(page, BOB);
+  await page.goto("/review");
+  await page.getByRole("table", { name: /waiting for review/i }).waitFor();
+  await shot("review-queue");
+
+  const queue = await (await page.request.get("/api/reviews/queue")).json();
+  const own = queue.items.find((item) => !item.can_review);
+  const first = queue.items.find((item) => item.can_review);
+  await page.goto(`/review?id=${own.id}`);
+  await page.getByText("another reviewer must decide it").waitFor();
+  await shot("own-request-cannot-be-reviewed");
+
+  await page.goto(`/review?id=${first.id}`);
+  await page.getByRole("radio", { name: "Reject" }).check();
+  await page.getByRole("button", { name: "Record decision" }).click();
+  await page.getByText("There is a problem").waitFor();
+  await shot("reject-needs-a-comment");
+
+  await page
+    .getByLabel("Comment")
+    .fill("Use the internal load balancer and restrict the source ranges.");
+  await page.getByRole("button", { name: "Record decision" }).click();
+  await page.getByText("can now edit and resubmit it").waitFor();
+  await shot("rejected-with-confirmation");
+
+  await page.goto("/requests/new");
+  await page
+    .getByRole("heading", { level: 1, name: "Raise a change" })
+    .waitFor();
+  await shot("reviewer-can-raise-a-change");
+
+  await signOut(page);
+  await signIn(page, CHARLIE);
+  await page.goto(`/review?id=${own.id}`);
+  await page.getByRole("radio", { name: "Approve" }).check();
+  await shot("second-reviewer-decides-bobs-request");
+  await page.getByRole("button", { name: "Record decision" }).click();
+  await page.getByText("was approved.").waitFor();
+  await page.goto(`/requests/${own.id}`);
+  await page.getByRole("heading", { name: "Security review" }).waitFor();
+  await shot("approved-request-with-review");
+
+  await page.setViewportSize(MOBILE);
+  const next = queue.items.find(
+    (item) => item.can_review && item.id !== first.id,
+  );
+  await page.goto(`/review?id=${next.id}`);
+  await page.getByRole("table", { name: /waiting for review/i }).waitFor();
+  await shot("review-queue-320px");
+}
+
 const RELEASES = {
   "phase-1": release001,
   "phase-2": release002,
   "phase-3": release003,
+  "phase-4": release004,
 };
 
 async function main() {

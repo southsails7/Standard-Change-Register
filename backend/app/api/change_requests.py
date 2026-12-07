@@ -24,7 +24,8 @@ change_requests_bp = Blueprint(
     "change_requests", __name__, url_prefix="/change-requests"
 )
 
-engineer_only = role_required(Role.ENGINEER)
+#: Engineers and reviewers raise and progress requests (D32); admins do not.
+requesters_only = role_required(Role.ENGINEER, Role.REVIEWER)
 
 
 def detail_response(detail: ChangeRequestDetail, status: int = 200):
@@ -51,7 +52,7 @@ def list_change_requests():
 
 
 @change_requests_bp.post("")
-@engineer_only
+@requesters_only
 def create_change_request():
     """Save a new draft (201 Created)."""
     body = parse_body(ChangeRequestCreate)
@@ -68,7 +69,7 @@ def get_change_request(change_id: int):
 
 
 @change_requests_bp.patch("/<int:change_id>")
-@engineer_only
+@requesters_only
 def update_change_request(change_id: int):
     """Edit a draft or rejected request (owner only)."""
     body = parse_body(ChangeRequestUpdate)
@@ -77,7 +78,7 @@ def update_change_request(change_id: int):
 
 
 @change_requests_bp.post("/<int:change_id>/submit")
-@engineer_only
+@requesters_only
 def submit_change_request(change_id: int):
     """Submit and classify: auto-approved or sent for review (owner only)."""
     detail = get_services().change_requests.submit(current_actor(), change_id)
@@ -85,7 +86,7 @@ def submit_change_request(change_id: int):
 
 
 @change_requests_bp.post("/<int:change_id>/implement")
-@engineer_only
+@requesters_only
 def implement_change_request(change_id: int):
     """Mark an approved or auto-approved request as implemented (owner only)."""
     detail = get_services().change_requests.implement(current_actor(), change_id)

@@ -8,6 +8,9 @@ export const ROLE_LABELS: Record<Role, string> = {
   admin: "Admin",
 };
 
+/** Roles that can raise change requests (engineers and reviewers, D32). */
+export const CAN_RAISE: Role[] = ["engineer", "reviewer"];
+
 /** Initials for the avatar: "Alice W" → "AW". */
 export function initials(name: string): string {
   return name

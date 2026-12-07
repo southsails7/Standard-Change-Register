@@ -21,17 +21,17 @@ from app.models.enums import ChangeStatus, RiskLevel
 
 
 def test_seed_creates_the_expected_amounts(session: Session) -> None:
-    assert session.query(User).count() == 3
+    assert session.query(User).count() == 4
     assert session.query(Product).count() == 3
     assert session.query(StandardChange).filter_by(is_active=True).count() == 6
     assert session.query(StandardChange).filter_by(is_active=False).count() == 1
-    assert session.query(ChangeRequest).count() == 12
+    assert session.query(ChangeRequest).count() == 13
 
 
 def test_seed_users_cover_every_role_with_hashed_passwords(session: Session) -> None:
     users = session.scalars(select(User)).all()
 
-    assert Counter(u.role for u in users) == {"engineer": 1, "reviewer": 1, "admin": 1}
+    assert Counter(u.role for u in users) == {"engineer": 1, "reviewer": 2, "admin": 1}
     assert all(u.email.endswith("@standardchangeregister.com") for u in users)
     assert all(u.password_hash.startswith("scrypt:") for u in users)
 
@@ -48,7 +48,7 @@ def test_seed_references_and_codes_use_the_agreed_formats(session: Session) -> N
     references = sorted(session.scalars(select(ChangeRequest.reference)))
     codes = sorted(session.scalars(select(StandardChange.code)))
 
-    assert references[0] == "CR-0001" and references[-1] == "CR-0012"
+    assert references[0] == "CR-0001" and references[-1] == "CR-0013"
     assert codes == [f"SC-{n:03d}" for n in range(1, 8)]
 
 
@@ -98,3 +98,20 @@ def test_seed_does_nothing_when_data_exists(app: Flask, session: Session) -> Non
         assert get_services().seed.run() is False
 
     assert session.scalar(select(func.count()).select_from(AuditLog)) == before
+
+
+def test_seed_gives_charlie_a_request_raised_by_another_reviewer(
+    session: Session,
+) -> None:
+    """Bob raised CR-0013, so only Charlie can review it (rule 5, D32)."""
+    bobs = session.scalars(
+        select(ChangeRequest).where(ChangeRequest.reference == "CR-0013")
+    ).one()
+    reviewers = set(session.scalars(select(Review.reviewer_id)))
+
+    assert bobs.requester.name == "Bob W"
+    assert bobs.status == ChangeStatus.PENDING_REVIEW
+    assert {u.name for u in session.scalars(select(User)) if u.id in reviewers} == {
+        "Bob W",
+        "Charlie W",
+    }

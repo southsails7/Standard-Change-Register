@@ -10,6 +10,20 @@ export const REVIEWER = {
   role: "reviewer",
 } as const;
 
+export const REVIEWER2 = {
+  id: 4,
+  name: "Charlie W",
+  email: "charlie.w@standardchangeregister.com",
+  role: "reviewer",
+} as const;
+
+export const ADMIN = {
+  id: 3,
+  name: "Eve W",
+  email: "eve.w@standardchangeregister.com",
+  role: "admin",
+} as const;
+
 export const PRODUCTS: Product[] = [
   { id: 1, name: "Case Portal", description: null },
   { id: 3, name: "Citizen Notifications", description: null },

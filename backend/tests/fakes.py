@@ -10,6 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from app.clock import LONDON
 from app.models import AuditLog, ChangeRequest, Product, Review, StandardChange, User
+from app.models.enums import ChangeStatus
 from app.repositories.pagination import Page, PageRequest
 
 
@@ -174,10 +175,39 @@ class FakeChangeRequestRepository(FakeEntityRepository):
             for c in sorted(self.rows.values(), key=lambda c: c.id, reverse=True)
             if requester_id is None or c.requester_id == requester_id
         ]
-        items = rows[page.offset : page.offset + page.page_size]
-        return Page(
-            items=items, total=len(rows), page=page.page, page_size=page.page_size
+        return _page_of(rows, page)
+
+    def list_pending_review(self, page: PageRequest) -> Page[ChangeRequest]:
+        """Pending requests, oldest (lowest ID) first."""
+        rows = sorted(
+            (c for c in self.rows.values() if c.status == "pending_review"),
+            key=lambda c: c.id,
         )
+        return _page_of(rows, page)
+
+    def move_if_status(
+        self,
+        change: ChangeRequest,
+        expected: ChangeStatus,
+        target: ChangeStatus,
+        at: datetime,
+    ) -> bool:
+        """Change status if it is still ``expected``. Set ``lose_race`` to
+        simulate another reviewer deciding first."""
+        if self.lose_race or change.status != expected.value:
+            return False
+        change.status = target.value
+        change.updated_at = at
+        return True
+
+    #: When True, ``move_if_status`` behaves as if someone else got there first.
+    lose_race = False
+
+
+def _page_of(rows: list, page: PageRequest) -> Page:
+    """Slice ``rows`` into one page."""
+    items = rows[page.offset : page.offset + page.page_size]
+    return Page(items=items, total=len(rows), page=page.page, page_size=page.page_size)
 
 
 def make_product(**overrides: object) -> Product:

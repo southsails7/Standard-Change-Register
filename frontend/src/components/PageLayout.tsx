@@ -1,5 +1,6 @@
-// Page frame: skip link, app bar (with role chip, initials and Sign out when
-// signed in) and the <main> landmark. Phase 6 adds the navigation drawer.
+// Page frame: skip link, app bar (with navigation, role chip, initials and
+// Sign out when signed in) and the <main> landmark. Phase 6 replaces the
+// navigation links with the drawer from the wireframes.
 import AppBar from "@mui/material/AppBar";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
@@ -11,7 +12,7 @@ import Stack from "@mui/material/Stack";
 import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
-import { useNavigate } from "react-router";
+import { NavLink, useNavigate } from "react-router";
 
 import type { CurrentUser } from "../api/auth";
 import { initials, ROLE_LABELS } from "../auth/roles";
@@ -22,6 +23,37 @@ import { NavigationNotice, type NoticeState } from "./NavigationNotice";
 interface PageLayoutProps {
   children: ReactNode;
   maxWidth?: "sm" | "md" | "lg";
+}
+
+/** Links to the pages the user's role can use (aria-current marks the page). */
+function MainNavigation({ user }: { user: CurrentUser }) {
+  const links = [{ to: "/requests", label: "Change requests" }];
+  if (user.role === "reviewer") {
+    links.push({ to: "/review", label: "Review queue" });
+  }
+  return (
+    <Stack component="nav" aria-label="Main" direction="row" spacing={1}>
+      {links.map((link) => (
+        <Button
+          key={link.to}
+          component={NavLink}
+          to={link.to}
+          end={link.to === "/review"}
+          color="inherit"
+          sx={{
+            textDecoration: "none",
+            "&.active, &[aria-current='page']": {
+              textDecoration: "underline",
+              textUnderlineOffset: "6px",
+              textDecorationThickness: "2px",
+            },
+          }}
+        >
+          {link.label}
+        </Button>
+      ))}
+    </Stack>
+  );
 }
 
 /** The signed-in user's role, initials and a Sign out button. */
@@ -84,6 +116,7 @@ export function PageLayout({ children, maxWidth = "md" }: PageLayoutProps) {
           <Typography variant="h6" component="p" sx={{ fontWeight: 600, flexGrow: 1 }}>
             {APP_NAME}
           </Typography>
+          {user ? <MainNavigation user={user} /> : null}
           {user ? <UserControls user={user} /> : null}
         </Toolbar>
       </AppBar>

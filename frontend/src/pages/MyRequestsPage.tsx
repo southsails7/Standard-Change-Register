@@ -1,5 +1,5 @@
 // "My change requests" (wireframe 2, US4). Engineers see their own requests;
-// reviewers and admins see everyone's. Phase 5 adds the status count cards
+// reviewers and admins see everyone's. Engineers and reviewers can raise one. Phase 5 adds the status count cards
 // and the filter bar.
 import Button from "@mui/material/Button";
 import Link from "@mui/material/Link";
@@ -15,6 +15,7 @@ import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { Link as RouterLink, useSearchParams } from "react-router";
 
+import { CAN_RAISE } from "../auth/roles";
 import { useCurrentUser } from "../auth/useAuth";
 import { useChangeRequests } from "../changeRequests/hooks";
 import { PageLayout } from "../components/PageLayout";
@@ -34,6 +35,7 @@ function positiveInt(value: string | null, fallback: number): number {
 export function MyRequestsPage() {
   const { data: user } = useCurrentUser();
   const isEngineer = user?.role === "engineer";
+  const canRaise = user ? CAN_RAISE.includes(user.role) : false;
   const heading = isEngineer ? "My change requests" : "All change requests";
   useDocumentTitle(heading);
 
@@ -57,7 +59,7 @@ export function MyRequestsPage() {
           <Typography variant="h4" component="h1">
             {heading}
           </Typography>
-          {isEngineer ? (
+          {canRaise ? (
             <Button variant="contained" component={RouterLink} to="/requests/new">
               Raise a change
             </Button>

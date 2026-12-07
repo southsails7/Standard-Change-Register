@@ -74,10 +74,13 @@ Environment variables on Render:
 | `FLASK_ENV` | `production` |
 | `DEMO_ENGINEER_PASSWORD` | Password for Alice W, the engineer (choose your own; not the development default) |
 | `DEMO_REVIEWER_PASSWORD` | Password for Bob W, the reviewer |
+| `DEMO_REVIEWER2_PASSWORD` | Password for Charlie W, the second reviewer (added in Phase 4) |
 | `DEMO_ADMIN_PASSWORD` | Password for Eve W, the admin |
 
-**Add the three `DEMO_*_PASSWORD` variables before deploying Phase 2.** Without
-them the seed step fails and the container does not start. Render sets `PORT`
+**Add all four `DEMO_*_PASSWORD` variables before deploying.** Without them
+the seed step fails and the container does not start. `DEMO_REVIEWER2_PASSWORD`
+is new in Phase 4: add it on Render before merging Phase 4, because Render's
+disk is wiped on every deploy, so the seed runs again. Render sets `PORT`
 itself.
 
 ### 4. Connect GitHub to Render
@@ -116,5 +119,5 @@ itself.
 | `RENDER_DEPLOY_HOOK_URL` | Secret | GitHub Actions | CD: trigger the deploy |
 | `RENDER_APP_URL` | Variable | GitHub Actions | CD: smoke test |
 | `SECRET_KEY` | Env var | Render | Flask sessions and CSRF |
-| `DEMO_*_PASSWORD` (3) | Env var | Render | Seeded demo account passwords |
+| `DEMO_*_PASSWORD` (4) | Env var | Render | Seeded demo account passwords |
 | `GITHUB_TOKEN` | Automatic | GitHub | CD: push to GHCR |

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { AppRoutes } from "../src/routes/AppRoutes";
-import { makeChange, pageOf, REVIEWER } from "./fixtures";
+import { ADMIN, makeChange, pageOf, REVIEWER } from "./fixtures";
 import { EMPTY_LIST, ENGINEER, mockApi } from "./mockApi";
 import { renderWithProviders } from "./renderWithProviders";
 
@@ -51,7 +51,7 @@ describe("my change requests (US4)", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows reviewers everyone's requests, without a Raise button", async () => {
+  it("shows reviewers everyone's requests; reviewers can raise one too", async () => {
     mockApi({
       "GET /api/auth/me": { body: REVIEWER },
       [FIRST_PAGE]: { body: pageOf([makeChange()]) },
@@ -64,6 +64,20 @@ describe("my change requests (US4)", () => {
     ).toBeInTheDocument();
     expect(
       await screen.findByRole("columnheader", { name: "Raised by" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Raise a change" })).toBeInTheDocument();
+  });
+
+  it("does not offer admins a Raise button", async () => {
+    mockApi({
+      "GET /api/auth/me": { body: ADMIN },
+      [FIRST_PAGE]: { body: pageOf([makeChange()]) },
+    });
+
+    renderWithProviders(<AppRoutes />, "/requests");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "All change requests" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Raise a change" })).toBeNull();
   });

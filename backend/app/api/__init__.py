@@ -6,6 +6,7 @@ from app.api.auth import auth_bp
 from app.api.catalogue import catalogue_bp
 from app.api.change_requests import change_requests_bp
 from app.api.health import health_bp
+from app.api.reviews import reviews_bp
 
 #: Every API blueprint, registered under ``/api`` by ``register_api``.
 API_BLUEPRINTS: tuple[Blueprint, ...] = (
@@ -13,6 +14,7 @@ API_BLUEPRINTS: tuple[Blueprint, ...] = (
     auth_bp,
     catalogue_bp,
     change_requests_bp,
+    reviews_bp,
 )
 
 
