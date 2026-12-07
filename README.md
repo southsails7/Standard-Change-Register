@@ -1,10 +1,10 @@
 # Standard Change Register
 
 [![CI](https://github.com/southsails7/Standard-Change-Register/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/southsails7/Standard-Change-Register/actions/workflows/ci.yml)
-[![Live demo](https://img.shields.io/badge/live%20demo-Render-46e3b7)](https://standard-change-register-latest.onrender.com/login)
-![WCAG 2.2 AA: axe clean](https://img.shields.io/badge/WCAG%202.2%20AA-axe%20clean-brightgreen)
+[![live demo: Render](docs/badges/live-demo.svg)](https://standard-change-register-latest.onrender.com/login)
+![WCAG 2.2 AA: axe clean](docs/badges/wcag.svg)
 <!-- badges:start -->
-![tests: 589 passed](https://img.shields.io/badge/tests-589%20passed-brightgreen) ![back-end coverage: 99%](https://img.shields.io/badge/back--end%20coverage-99%25-brightgreen) ![front-end coverage: 96%](https://img.shields.io/badge/front--end%20coverage-96%25-brightgreen)
+![tests: 589 passed](docs/badges/tests.svg) ![back-end coverage: 99%](docs/badges/backend-coverage.svg) ![front-end coverage: 96%](docs/badges/frontend-coverage.svg)
 <!-- badges:end -->
 
 **Live app: [standard-change-register-latest.onrender.com/login](https://standard-change-register-latest.onrender.com/login)**
@@ -53,7 +53,7 @@ Every pull request must pass all of these in CI before it can be merged. Back
 end and front end both **fail CI below 80% coverage**.
 
 <!-- coverage:start -->
-![tests: 589 passed](https://img.shields.io/badge/tests-589%20passed-brightgreen) ![back-end coverage: 99%](https://img.shields.io/badge/back--end%20coverage-99%25-brightgreen) ![front-end coverage: 96%](https://img.shields.io/badge/front--end%20coverage-96%25-brightgreen)
+![tests: 589 passed](docs/badges/tests.svg) ![back-end coverage: 99%](docs/badges/backend-coverage.svg) ![front-end coverage: 96%](docs/badges/frontend-coverage.svg)
 
 | Suite | Tests | Lines | Branches | Functions | CI gate |
 |---|---|---|---|---|---|

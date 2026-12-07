@@ -10,7 +10,7 @@ each design choice are in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## [Unreleased]
 
-Phases 6 and 7 (Phase 6 is committed on `feat/polish` but not yet merged or tagged).
+## [0.0.7] - 2026-12-07
 
 ### Phase 7: end-to-end and accessibility tests, coverage and documentation
 
@@ -36,6 +36,8 @@ See [milestone 7](milestones/07-tests-coverage-docs.md).
   function coverage, and the gate for each suite) built from the real reports
   by `scripts/coverage_summary.py`. Every CI run shows the same table on its
   summary page.
+  The badges are SVG files in `docs/badges/` (no external image service),
+  coloured so their white text meets WCAG AA contrast.
 - The **live app URL** at the top of the README, with a Live demo section.
 - `docs/TEST_PLAN.md`: test levels, gates, and every test file mapped to the
   user story it proves (US1–US10).
@@ -53,6 +55,8 @@ See [milestone 7](milestones/07-tests-coverage-docs.md).
   runs the Playwright suite against the container.
 - Vitest's per-test timeout is 15 s: form-typing tests take about 4 s with
   coverage instrumentation, so the 5 s default made them flaky.
+
+## [0.0.6] - 2026-12-07
 
 ### Phase 6: front-end polish, dark mode and accessibility
 
@@ -279,7 +283,9 @@ See [milestone 1](milestones/01-repo-scaffold-ci-skeleton-hello-world.md).
   - CD: pushes the image to GHCR, deploys to Render and runs a smoke test.
 - Pre-commit hooks for black, flake8, ESLint, Prettier and `tsc`.
 
-[Unreleased]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.5...HEAD
+[Unreleased]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.7...HEAD
+[0.0.7]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.6...0.0.7
+[0.0.6]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.5...0.0.6
 [0.0.5]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.4...0.0.5
 [0.0.4]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.3...0.0.4
 [0.0.3]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.2...0.0.3

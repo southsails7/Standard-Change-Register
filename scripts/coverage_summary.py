@@ -25,10 +25,11 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from urllib.parse import quote
+from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parent.parent
 README = ROOT / "README.md"
+BADGE_DIR = ROOT / "docs" / "badges"
 START, END = "<!-- coverage:start -->", "<!-- coverage:end -->"
 BADGES_START, BADGES_END = "<!-- badges:start -->", "<!-- badges:end -->"
 GATE = 80.0
@@ -79,22 +80,113 @@ def cell(
     return f"{mark} {value:.1f}%{counts}"
 
 
-def badge(label: str, message: str, value: float | None = None) -> str:
-    colour = "brightgreen"
-    if value is not None:
-        colour = "brightgreen" if value >= 90 else "green" if value >= GATE else "red"
-
-    def escape(text: str) -> str:  # shields.io: "-" is written "--"
-        return quote(text.replace("-", "--"))
-
-    url = f"https://img.shields.io/badge/{escape(label)}-{escape(message)}-{colour}"
-    return f"![{label}: {message}]({url})"
+# Badge colours. White text on each meets WCAG AA (4.5:1), unlike the usual
+# light-green badges.
+LABEL_COLOUR = "#444444"
+GOOD, FAIR, BAD = "#1b6e20", "#4d6b00", "#b71c1c"
 
 
-def build() -> tuple[str, str]:
-    """Returns (badges line, table)."""
+def text_width(text: str) -> float:
+    """Approximate width in px of `text` in 11px Verdana (the badge font)."""
+    widths = {" ": 3.9, ".": 4.0, ",": 4.0, ":": 4.6, "%": 12.0, "-": 4.6}
+    total = 0.0
+    for char in text:
+        if char in widths:
+            total += widths[char]
+        elif char in "iljt!|'1":
+            total += 3.9
+        elif char.isupper() or char in "mw":
+            total += 7.6
+        elif char.isdigit():
+            total += 7.0
+        else:
+            total += 6.3
+    return total
+
+
+def badge_svg(label: str, message: str, colour: str) -> str:
+    """A flat two-part badge, like shields.io's, built locally so it shows in
+    any Markdown viewer (no external image service)."""
+    left = round(text_width(label) + 12)
+    right = round(text_width(message) + 12)
+    title = escape(f"{label}: {message}")
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{left + right}" height="20" '
+        f'role="img" aria-label="{title}"><title>{title}</title>'
+        f'<clipPath id="r"><rect width="{left + right}" height="20" rx="3"/></clipPath>'
+        f'<g clip-path="url(#r)">'
+        f'<rect width="{left}" height="20" fill="{LABEL_COLOUR}"/>'
+        f'<rect x="{left}" width="{right}" height="20" fill="{colour}"/></g>'
+        '<g fill="#fff" text-anchor="middle" '
+        'font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">'
+        f'<text x="{left / 2}" y="14" textLength="{left - 12}">{escape(label)}</text>'
+        f'<text x="{left + right / 2}" y="14" textLength="{right - 12}">'
+        f"{escape(message)}</text></g></svg>\n"
+    )
+
+
+@dataclass
+class Badge:
+    slug: str
+    label: str
+    message: str
+    colour: str
+
+    @property
+    def markdown(self) -> str:
+        return f"![{self.label}: {self.message}](docs/badges/{self.slug}.svg)"
+
+
+def coverage_badge(slug: str, label: str, value: float) -> Badge:
+    colour = GOOD if value >= 90 else FAIR if value >= GATE else BAD
+    return Badge(slug, label, f"{value:.0f}%", colour)
+
+
+#: Badges that do not depend on a test run, written alongside the others.
+STATIC_BADGES = [
+    Badge("live-demo", "live demo", "Render", "#0b6e5b"),
+    Badge("wcag", "WCAG 2.2 AA", "axe clean", GOOD),
+]
+
+
+NO_COVERAGE = ["–", "–", "–"]
+
+
+def backend_coverage() -> tuple[list[str], Badge | None]:
+    """(lines, branches, functions) cells and a badge, from coverage.json."""
+    report = ROOT / "backend" / "coverage.json"
+    if not report.is_file():
+        return NO_COVERAGE, None
+    totals = json.loads(report.read_text(encoding="utf-8"))["totals"]
+    lines, statements = totals["covered_lines"], totals["num_statements"]
+    branches, all_branches = totals["covered_branches"], totals["num_branches"]
+    line_pct = percent(lines, statements)
+    cells = [
+        cell(line_pct, lines, statements),
+        cell(percent(branches, all_branches), branches, all_branches),
+        "–",  # coverage.py does not measure functions
+    ]
+    return cells, coverage_badge("backend-coverage", "back-end coverage", line_pct)
+
+
+def frontend_coverage() -> tuple[list[str], Badge | None]:
+    """(lines, branches, functions) cells and a badge, from Vitest's summary."""
+    report = ROOT / "frontend" / "coverage" / "coverage-summary.json"
+    if not report.is_file():
+        return NO_COVERAGE, None
+    total = json.loads(report.read_text(encoding="utf-8"))["total"]
+    cells = [
+        cell(total[key]["pct"], total[key]["covered"], total[key]["total"])
+        for key in ("lines", "branches", "functions")
+    ]
+    line_pct = total["lines"]["pct"]
+    return cells, coverage_badge("frontend-coverage", "front-end coverage", line_pct)
+
+
+def build() -> tuple[list[Badge], str]:
+    """Returns (badges, table)."""
     rows: list[str] = []
-    badges: list[str] = []
+    badges: list[Badge] = []
     all_tests = Tests(0, 0, 0)
 
     def count(tests: Tests | None) -> str:
@@ -105,40 +197,22 @@ def build() -> tuple[str, str]:
         all_tests.skipped += tests.skipped
         return tests.describe()
 
-    backend = ROOT / "backend" / "coverage.json"
+    backend_cells, badge = backend_coverage()
     backend_tests = read_junit(ROOT / "backend" / "junit.xml")
-    if backend.is_file() or backend_tests:
-        lines = branches = None
-        line_cell = branch_cell = "–"
-        if backend.is_file():
-            totals = json.loads(backend.read_text(encoding="utf-8"))["totals"]
-            lines = percent(totals["covered_lines"], totals["num_statements"])
-            branches = percent(totals["covered_branches"], totals["num_branches"])
-            line_cell = cell(lines, totals["covered_lines"], totals["num_statements"])
-            branch_cell = cell(
-                branches, totals["covered_branches"], totals["num_branches"]
-            )
-            badges.append(badge("back-end coverage", f"{lines:.0f}%", lines))
+    if badge or backend_tests:
+        badges += [badge] if badge else []
         rows.append(
             f"| Back end (pytest: unit + integration) | {count(backend_tests)} "
-            f"| {line_cell} | {branch_cell} | – | Total (lines + branches) ≥ 80% |"
+            f"| {' | '.join(backend_cells)} | Total (lines + branches) ≥ 80% |"
         )
 
-    frontend = ROOT / "frontend" / "coverage" / "coverage-summary.json"
+    frontend_cells, badge = frontend_coverage()
     frontend_tests = read_junit(ROOT / "frontend" / "junit.xml")
-    if frontend.is_file() or frontend_tests:
-        cells = ["–", "–", "–"]
-        if frontend.is_file():
-            total = json.loads(frontend.read_text(encoding="utf-8"))["total"]
-            cells = [
-                cell(total[key]["pct"], total[key]["covered"], total[key]["total"])
-                for key in ("lines", "branches", "functions")
-            ]
-            lines = total["lines"]["pct"]
-            badges.append(badge("front-end coverage", f"{lines:.0f}%", lines))
+    if badge or frontend_tests:
+        badges += [badge] if badge else []
         rows.append(
             f"| Front end (Vitest + Testing Library) | {count(frontend_tests)} "
-            f"| {cells[0]} | {cells[1]} | {cells[2]} "
+            f"| {' | '.join(frontend_cells)} "
             "| Lines, branches, functions and statements ≥ 80% |"
         )
 
@@ -150,17 +224,14 @@ def build() -> tuple[str, str]:
         )
 
     if all_tests.total:
+        message = f"{all_tests.passed} passed"
+        if all_tests.failed:
+            message += f", {all_tests.failed} failed"
         badges.insert(
-            0,
-            badge(
-                "tests",
-                f"{all_tests.passed} passed"
-                + (f", {all_tests.failed} failed" if all_tests.failed else ""),
-                0 if all_tests.failed else 100,
-            ),
+            0, Badge("tests", "tests", message, BAD if all_tests.failed else GOOD)
         )
     if not rows:
-        return "", "No test reports found. Run the test suites first.\n"
+        return [], "No test reports found. Run the test suites first.\n"
 
     table = "\n".join(
         [
@@ -170,7 +241,7 @@ def build() -> tuple[str, str]:
             "",
         ]
     )
-    return " ".join(badges), table
+    return badges, table
 
 
 def replace_between(text: str, start: str, end: str, content: str) -> str:
@@ -182,16 +253,27 @@ def replace_between(text: str, start: str, end: str, content: str) -> str:
     return f"{before}{start}\n{content}{end}{after}"
 
 
-def update_readme(badges: str, table: str) -> None:
-    """Rewrites the badges at the top and the table under "Test coverage"."""
+def write_badges(badges: list[Badge]) -> None:
+    """Writes docs/badges/<slug>.svg for each badge, plus the static ones."""
+    BADGE_DIR.mkdir(parents=True, exist_ok=True)
+    for item in [*badges, *STATIC_BADGES]:
+        svg = badge_svg(item.label, item.message, item.colour)
+        (BADGE_DIR / f"{item.slug}.svg").write_text(svg, encoding="utf-8")
+
+
+def update_readme(badges: list[Badge], table: str) -> None:
+    """Writes the badge images, then rewrites the badges at the top of the
+    README and the table under "Test coverage"."""
+    write_badges(badges)
+    line = " ".join(item.markdown for item in badges)
     stamp = (
         f"_Last updated {date.today():%d %B %Y} from a full local run "
         "(`python scripts/coverage_summary.py --update-readme`). "
         "Every CI run publishes the same table on its summary page._\n"
     )
     text = README.read_text(encoding="utf-8")
-    text = replace_between(text, BADGES_START, BADGES_END, f"{badges}\n")
-    text = replace_between(text, START, END, f"{badges}\n\n{table}\n{stamp}")
+    text = replace_between(text, BADGES_START, BADGES_END, f"{line}\n")
+    text = replace_between(text, START, END, f"{line}\n\n{table}\n{stamp}")
     README.write_text(text, encoding="utf-8")
 
 
@@ -205,7 +287,9 @@ def main() -> None:
         update_readme(badges, table)
         print("README.md updated.")
     else:
-        print(f"{badges}\n\n{table}")
+        # For CI run summaries: just the table (relative badge images do not
+        # resolve on the summary page).
+        print(table)
 
 
 if __name__ == "__main__":
