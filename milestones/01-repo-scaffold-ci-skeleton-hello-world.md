@@ -1,8 +1,9 @@
 # Milestone 1: Repo scaffold, CI skeleton, hello world SPA
 
 **Date:** 2026-12-07
-**Status:** Code complete and checked locally. The Render deployment needs the
-one-off setup in [`docs/CI_CD.md`](../docs/CI_CD.md).
+**Status:** Complete. CI and CD are green, and the app is deployed to Render;
+the smoke test confirms the deployed commit SHA. Setup steps are in
+[`docs/CI_CD.md`](../docs/CI_CD.md).
 
 ## What was built
 
@@ -39,7 +40,8 @@ one-off setup in [`docs/CI_CD.md`](../docs/CI_CD.md).
 | `npm run build` | Pass |
 | All pre-commit hooks on all new files | Pass |
 | Flask serving the build: `/`, `/requests`, `/api/health`, `/api/nope` | 200 HTML, 200 HTML, 200 JSON, 404 JSON envelope |
-| `docker compose up` | **Not yet run locally**: Docker needs a reboot after WSL2 was installed. CI builds the image. |
+| Docker image build and run | Passes in CI (`e2e-accessibility` and `docker` jobs, Trivy scan) |
+| Render deployment | Live; CD smoke test passes |
 
 ## Next
 

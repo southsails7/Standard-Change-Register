@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 
 from flask import Flask, Response, g
+from flask_login import current_user
 
 REQUEST_ID_HEADER = "X-Request-ID"
 
@@ -35,9 +36,16 @@ SECURITY_HEADERS = {
 
 
 def register_middleware(app: Flask) -> None:
-    """Register the request ID and security header hooks on ``app``."""
+    """Register the request ID, user ID and security header hooks on ``app``."""
     app.before_request(assign_request_id)
+    app.before_request(remember_user_id)
     app.after_request(add_response_headers)
+
+
+def remember_user_id() -> None:
+    """Store the signed-in user's ID on ``flask.g`` so log lines include it."""
+    if current_user.is_authenticated:
+        g.user_id = current_user.get_id()
 
 
 def assign_request_id() -> None:

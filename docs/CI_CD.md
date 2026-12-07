@@ -31,8 +31,8 @@ third-party action is pinned to a full commit SHA.
 
 `backend/entrypoint.sh` runs on every container start:
 
-1. `alembic upgrade head` *(Phase 2)*
-2. `python seed.py`: inserts demo data only if the database is empty *(Phase 2)*
+1. `alembic upgrade head`: creates or updates the schema
+2. `python seed.py`: inserts demo data only if the database has no users
 3. `exec gunicorn --config gunicorn.conf.py wsgi:app`
 
 Render's free tier has an ephemeral filesystem, so the database is recreated
@@ -72,8 +72,12 @@ Environment variables on Render:
 |---|---|
 | `SECRET_KEY` | A long random string, for example from `python -c "import secrets; print(secrets.token_hex(32))"` |
 | `FLASK_ENV` | `production` |
+| `DEMO_ENGINEER_PASSWORD` | Password for Alice W, the engineer (choose your own; not the development default) |
+| `DEMO_REVIEWER_PASSWORD` | Password for Bob W, the reviewer |
+| `DEMO_ADMIN_PASSWORD` | Password for Eve W, the admin |
 
-Demo account password variables are added in Phase 2. Render sets `PORT`
+**Add the three `DEMO_*_PASSWORD` variables before deploying Phase 2.** Without
+them the seed step fails and the container does not start. Render sets `PORT`
 itself.
 
 ### 4. Connect GitHub to Render
@@ -112,4 +116,5 @@ itself.
 | `RENDER_DEPLOY_HOOK_URL` | Secret | GitHub Actions | CD: trigger the deploy |
 | `RENDER_APP_URL` | Variable | GitHub Actions | CD: smoke test |
 | `SECRET_KEY` | Env var | Render | Flask sessions and CSRF |
+| `DEMO_*_PASSWORD` (3) | Env var | Render | Seeded demo account passwords |
 | `GITHUB_TOKEN` | Automatic | GitHub | CD: push to GHCR |

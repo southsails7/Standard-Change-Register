@@ -4,9 +4,9 @@ Every API error has the same shape::
 
     {"error": {"code": "NOT_FOUND", "message": "...", "fields": {...}}}
 
-``fields`` is only present for validation errors. Services raise ``ApiError``
-subclasses (for example ``ConflictError``) and these handlers turn them into
-responses, so no route needs its own ``try``/``except``.
+``fields`` is only present for validation errors. Services raise the domain
+exceptions in ``app/exceptions.py``; this module maps each one to an HTTP
+status, so no route needs its own ``try``/``except``.
 """
 
 from __future__ import annotations
@@ -15,9 +15,32 @@ import logging
 from http import HTTPStatus
 
 from flask import Flask, Response, jsonify
+from flask_wtf.csrf import CSRFError
 from werkzeug.exceptions import HTTPException
 
+from app.exceptions import (
+    AccountLockedError,
+    AppError,
+    AuthenticationError,
+    BadRequestError,
+    ConflictError,
+    NotFoundError,
+    PermissionDeniedError,
+    ValidationFailedError,
+)
+
 logger = logging.getLogger(__name__)
+
+#: HTTP status for each domain exception (the only place this mapping lives).
+STATUS_BY_ERROR: dict[type[AppError], HTTPStatus] = {
+    BadRequestError: HTTPStatus.BAD_REQUEST,
+    AuthenticationError: HTTPStatus.UNAUTHORIZED,
+    PermissionDeniedError: HTTPStatus.FORBIDDEN,
+    NotFoundError: HTTPStatus.NOT_FOUND,
+    ConflictError: HTTPStatus.CONFLICT,
+    ValidationFailedError: HTTPStatus.UNPROCESSABLE_ENTITY,
+    AccountLockedError: HTTPStatus.TOO_MANY_REQUESTS,
+}
 
 #: Plain-English messages for HTTP errors raised by Flask or Werkzeug itself.
 _HTTP_MESSAGES: dict[int, tuple[str, str]] = {
@@ -33,32 +56,7 @@ _HTTP_MESSAGES: dict[int, tuple[str, str]] = {
 }
 
 _INTERNAL_ERROR_MESSAGE = "Something went wrong on our side. Please try again later."
-
-
-class ApiError(Exception):
-    """Base class for errors that map directly to an HTTP error response."""
-
-    status_code = HTTPStatus.BAD_REQUEST
-    code = "BAD_REQUEST"
-
-    def __init__(self, message: str, fields: dict[str, str] | None = None) -> None:
-        super().__init__(message)
-        self.message = message
-        self.fields = fields
-
-
-class NotFoundError(ApiError):
-    """The resource does not exist, or the user may not see it (404)."""
-
-    status_code = HTTPStatus.NOT_FOUND
-    code = "NOT_FOUND"
-
-
-class ConflictError(ApiError):
-    """The action is not allowed in the resource's current state (409)."""
-
-    status_code = HTTPStatus.CONFLICT
-    code = "CONFLICT"
+_CSRF_MESSAGE = "Your session has expired or the form is out of date. Please try again."
 
 
 def error_response(
@@ -71,19 +69,33 @@ def error_response(
     return jsonify({"error": body}), status
 
 
+def status_for(error: AppError) -> int:
+    """Return the HTTP status for a domain exception (400 if unmapped)."""
+    for error_type in type(error).__mro__:
+        if error_type in STATUS_BY_ERROR:
+            return int(STATUS_BY_ERROR[error_type])
+    return int(HTTPStatus.BAD_REQUEST)
+
+
 def register_error_handlers(app: Flask) -> None:
     """Register handlers so every error is returned as the JSON envelope."""
-    app.register_error_handler(ApiError, handle_api_error)
+    app.register_error_handler(AppError, handle_app_error)
+    app.register_error_handler(CSRFError, handle_csrf_error)
     app.register_error_handler(HTTPException, handle_http_exception)
     app.register_error_handler(Exception, handle_unexpected_error)
 
 
-def handle_api_error(error: ApiError) -> tuple[Response, int]:
-    """Convert an ``ApiError`` raised by a service into a response."""
-    logger.warning("%s: %s", error.code, error.message)
-    return error_response(
-        int(error.status_code), error.code, error.message, error.fields
-    )
+def handle_app_error(error: AppError) -> tuple[Response, int]:
+    """Convert a domain exception into a response, logging it as a WARNING."""
+    status = status_for(error)
+    logger.warning("%s (%s): %s", error.code, status, error.message)
+    return error_response(status, error.code, error.message, error.fields)
+
+
+def handle_csrf_error(error: CSRFError) -> tuple[Response, int]:
+    """A missing or invalid CSRF token: refuse with a clear message."""
+    logger.warning("CSRF check failed: %s", error.description)
+    return error_response(400, "CSRF_FAILED", _CSRF_MESSAGE)
 
 
 def handle_http_exception(error: HTTPException) -> tuple[Response, int]:

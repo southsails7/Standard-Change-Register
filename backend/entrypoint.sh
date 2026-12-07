@@ -8,9 +8,11 @@ set -eu
 
 echo "Starting Standard Change Register (version ${APP_VERSION:-dev})"
 
-# Phase 2 adds these two steps:
-#   alembic upgrade head
-#   python seed.py        (only inserts demo data when the database is empty)
+echo "Applying database migrations"
+alembic upgrade head
+
+echo "Seeding demo data (skipped if the database already has data)"
+python seed.py
 
 # exec replaces the shell so Gunicorn receives stop signals directly.
 exec gunicorn --config gunicorn.conf.py wsgi:app
