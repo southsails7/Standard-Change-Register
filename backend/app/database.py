@@ -21,7 +21,10 @@ class Database:
 
     Use ``init_app`` from the app factory. ``session`` returns the session for
     the current request; it is removed automatically when the request ends.
+    Each app owns one instance, stored as ``app.extensions["database"]``.
     """
+
+    EXTENSION_KEY = "database"
 
     def __init__(self) -> None:
         self._engine: Engine | None = None
@@ -38,6 +41,7 @@ class Database:
             sessionmaker(bind=self._engine, expire_on_commit=False)
         )
         app.teardown_appcontext(self._remove_session)
+        app.extensions[self.EXTENSION_KEY] = self
 
     @property
     def engine(self) -> Engine:

@@ -104,5 +104,73 @@ and consequences. Entries that differ from the design artefacts are marked
 ## D13. Pending ERD change: lockout columns
 
 - **Context:** US1 requires lockout after 5 failed logins for 15 minutes.
-- **Decision:** Add `failed_logins INTEGER DEFAULT 0` and `locked_until DATETIME NULL` to `users` (implemented in Phase 2).
+- **Decision:** Add `failed_logins INTEGER DEFAULT 0` and `locked_until DATETIME NULL` to `users` (implemented in Phase 2, migration `0001`).
 - **Consequences:** **The ERD needs updating** to show these two columns.
+
+## D14. Services raise domain exceptions; only the API layer knows HTTP
+
+- **Context:** In Phase 1 the error classes carried HTTP status codes, so services depended on HTTP.
+- **Decision:** `app/exceptions.py` defines domain errors (`NotFoundError`, `PermissionDeniedError`, `ConflictError`, `AccountLockedError`, ...), each with a stable `code`. `app/errors.py` maps them to statuses in one table (`STATUS_BY_ERROR`) and renders the error envelope.
+- **Alternatives:** Raising `werkzeug` HTTP exceptions from services (simpler, but couples business rules to the web framework and makes services harder to unit test).
+- **Consequences:** Services are tested without Flask. Adding an error type means adding one row to the mapping.
+
+## D15. Repositories flush, services commit (unit of work)
+
+- **Context:** One action (for example a failed login) writes several rows, such as the user's counter and audit entries, which must succeed or fail together.
+- **Decision:** Repositories only `add` and `flush`. Services take a `UnitOfWork` and call `commit()` once per use case. `AuditService` never commits, so its rows join the caller's transaction.
+- **Alternatives:** Committing in each repository method (partial writes on failure); Flask-SQLAlchemy's global session (hides the boundary).
+- **Consequences:** The audit trail cannot disagree with the data it describes. Unit tests use a `FakeUnitOfWork` that counts commits.
+
+## D16. Each app owns its own `Database`; no global `db`
+
+- **Context:** A module-level engine was re-initialised by every `create_app`, so tests and the seed script could share state by accident.
+- **Decision:** `create_app` builds a `Database` (engine plus request-scoped session) and stores it in `app.extensions`. The composition root reads it from there.
+- **Consequences:** Every test app gets its own isolated SQLite file, copied from a template database that is migrated and seeded once per test session.
+
+## D17. Timestamps stored as UTC by a custom column type
+
+- **Context:** SQLite has no time zones, and the UI shows UK local time.
+- **Decision:** `UTCDateTime` converts aware datetimes to naive UTC on write and returns aware UTC on read; it rejects naive values. Time comes from an injected `Clock`, so tests control "now". Conversion to Europe/London happens only for display.
+- **Consequences:** No ambiguity around British Summer Time changes. Postgres would work unchanged.
+
+## D18. Hand-written, self-contained migration with database triggers
+
+- **Context:** Alembic autogenerate missed the audit triggers, imported app types, and wrote boolean defaults as `1`, which fails on Postgres.
+- **Decision:** Migration `0001` is written by hand using only `sqlalchemy` types, with `sa.true()` defaults and SQLite triggers (plus PL/pgSQL equivalents) that block `UPDATE` and `DELETE` on `audit_logs`. A test checks that the migrated schema matches the models.
+- **Consequences:** Old migrations never change when models change. Insert-only auditing holds even against direct SQL.
+
+## D19. Extra integrity rules beyond the ERD
+
+- **Decision:**
+  - `reviews` has a CHECK that a comment is present when the decision is `rejected` (US5), so the rule holds at the database level, not just in the API.
+  - `change_requests.risk_level` is nullable: drafts have not been classified yet.
+  - Fixed-value columns use CHECK constraints generated from the Python enums.
+- **Consequences:** Invalid data is rejected even by seed scripts or manual SQL.
+
+## D20. Authentication details
+
+- **Decision:**
+  - Passwords are hashed with Werkzeug's scrypt, behind a `PasswordHasher` interface.
+  - Login always returns the same message for an unknown email, a wrong password or a deactivated account. An unknown email still runs a dummy hash check, so response timing does not reveal which accounts exist.
+  - Failed logins for unknown emails are **logged but not audited**, because `audit_logs.user_id` is NOT NULL and must refer to a real user.
+  - The lockout message ("Try again in N minutes") does reveal that the account exists. We accept this because US1 asks for a clear lockout message.
+  - The session is cleared on login (session fixation) and logout. It is permanent with a 30-minute lifetime, refreshed on each request.
+  - The logged-in user is loaded as an immutable `AuthenticatedUser` snapshot, not a live ORM object, so a database session cannot leak into views.
+  - CSRF tokens are sent in the `X-CSRFToken` header and do not expire separately from the session.
+- **Alternatives:** Flask-Login's "remember me" cookie (rejected: it would outlive the 30-minute timeout); JWTs in local storage (rejected: exposed to XSS, and harder to revoke).
+
+## D21. Demo passwords come from environment variables
+
+- **Context:** The demo accounts need known passwords, but the repo must contain no secrets.
+- **Decision:** Three variables (`DEMO_ENGINEER_PASSWORD`, `DEMO_REVIEWER_PASSWORD`, `DEMO_ADMIN_PASSWORD`). Development and testing have fixed, obviously local defaults; production has none, and the seed fails naming the missing variables.
+- **Consequences:** The variables must be set on Render before Phase 2 is deployed.
+
+## D22. Seed sets `risk_level` directly until the classifier exists
+
+- **Context:** The risk classifier is built in Phase 3, but the seed data needs classified requests now.
+- **Decision:** The seed data states each request's risk level, and a test checks it matches the rule (catalogue match → low, "Something else" → high). Phase 3 will switch the seed to use the classifier.
+
+## D23. Front-end authentication state
+
+- **Decision:** The signed-in user is a TanStack Query entry (`["auth","me"]`). Any 401 from any request sets it to `null`, and the route guard then redirects to `/login`, remembering the page the user wanted. The CSRF token is cached in the API client, cleared on sign-in and sign-out, and refreshed once automatically after a `CSRF_FAILED` response.
+- **Consequences:** Session timeout is handled in one place. The route guard is for usability only; the server enforces every rule.

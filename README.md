@@ -85,7 +85,27 @@ To have Flask serve the front end itself instead (as in production), run
 | `PORT` | `10000` | Port Gunicorn listens on (set by Render). |
 | `WEB_CONCURRENCY` | `2` | Number of Gunicorn worker processes. |
 
-Demo account variables and their development defaults are added in Phase 2.
+| `DEMO_ENGINEER_PASSWORD` | `Engineer-demo-1` in development; **required in production** | Password for the seeded engineer, Alice W. |
+| `DEMO_REVIEWER_PASSWORD` | `Reviewer-demo-1` in development; **required in production** | Password for the reviewer, Bob W. |
+| `DEMO_ADMIN_PASSWORD` | `Admin-demo-1` in development; **required in production** | Password for the admin, Eve W. |
+
+The demo passwords are only read when the database is first seeded. In
+production the seed stops with an error naming any variable that is missing.
+
+## Demo accounts
+
+All data is fictional. The passwords below are the **development defaults**
+(used by `docker compose up`); the deployed demo uses the values set on Render.
+
+| Name | Email | Role | Development password |
+|---|---|---|---|
+| Alice W | `alice.w@standardchangeregister.com` | Engineer | `Engineer-demo-1` |
+| Bob W | `bob.w@standardchangeregister.com` | Security Reviewer | `Reviewer-demo-1` |
+| Eve W | `eve.w@standardchangeregister.com` | Admin | `Admin-demo-1` |
+
+Five wrong passwords in a row lock an account for 15 minutes. Restart the
+container with a fresh volume (`docker compose down -v`) to reset the demo
+data. The schema and seed data are described in [`docs/DATABASE.md`](docs/DATABASE.md).
 
 ## Tests and quality checks
 

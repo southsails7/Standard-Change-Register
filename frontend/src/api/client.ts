@@ -1,5 +1,5 @@
 // Thin wrapper around fetch for the same-origin JSON API.
-// Phase 2 adds the CSRF header and 401 handling here, in one place.
+// It is the single place that handles JSON, the error envelope and CSRF tokens.
 
 /** Shape of the server's error envelope: {"error": {...}}. */
 export interface ApiErrorBody {
@@ -23,29 +23,97 @@ export class ApiError extends Error {
   }
 }
 
-const FALLBACK_ERROR: ApiErrorBody = {
+type Method = "GET" | "POST" | "PATCH";
+
+const NETWORK_ERROR: ApiErrorBody = {
   code: "NETWORK_ERROR",
-  message: "The server could not be reached. Please try again.",
+  message: "The server could not be reached. Check your connection and try again.",
 };
+
+const CSRF_ENDPOINT = "/api/auth/csrf";
+const CSRF_HEADER = "X-CSRFToken";
+
+// The CSRF token is tied to the session, so it is cached until the session
+// changes (sign in / sign out) or the server says it is no longer valid.
+let csrfToken: string | null = null;
+
+/** Forget the cached CSRF token (call after signing in or out). */
+export function clearCsrfToken(): void {
+  csrfToken = null;
+}
+
+/** Returns the cached CSRF token, fetching a new one if needed. */
+async function getCsrfToken(): Promise<string> {
+  if (csrfToken === null) {
+    const { csrf_token } = await send<{ csrf_token: string }>("GET", CSRF_ENDPOINT);
+    csrfToken = csrf_token;
+  }
+  return csrfToken;
+}
 
 /** Reads the error envelope from a failed response, if it has one. */
 async function readErrorBody(response: Response): Promise<ApiErrorBody> {
   try {
     const data = (await response.json()) as { error?: ApiErrorBody };
-    return data.error ?? FALLBACK_ERROR;
+    return data.error ?? NETWORK_ERROR;
   } catch {
-    return FALLBACK_ERROR;
+    return NETWORK_ERROR;
   }
 }
 
-/** GETs `path` and returns the parsed JSON body, or throws `ApiError`. */
-export async function apiGet<T>(path: string): Promise<T> {
-  const response = await fetch(path, {
-    credentials: "same-origin",
-    headers: { Accept: "application/json" },
-  });
+/** Sends one request and parses the JSON response, or throws `ApiError`. */
+async function send<T>(
+  method: Method,
+  path: string,
+  body?: unknown,
+  headers: Record<string, string> = {},
+): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method,
+      credentials: "same-origin",
+      headers: {
+        Accept: "application/json",
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...headers,
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, NETWORK_ERROR);
+  }
   if (!response.ok) {
     throw new ApiError(response.status, await readErrorBody(response));
   }
   return (await response.json()) as T;
+}
+
+/** Sends a state-changing request with a CSRF token, retrying once if the
+ *  token has expired (for example after the session timed out). */
+async function sendWithCsrf<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  try {
+    return await send<T>(method, path, body, { [CSRF_HEADER]: await getCsrfToken() });
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "CSRF_FAILED") {
+      clearCsrfToken();
+      return send<T>(method, path, body, { [CSRF_HEADER]: await getCsrfToken() });
+    }
+    throw error;
+  }
+}
+
+/** GETs `path` and returns the parsed JSON body. */
+export function apiGet<T>(path: string): Promise<T> {
+  return send<T>("GET", path);
+}
+
+/** POSTs `body` as JSON (with CSRF protection). */
+export function apiPost<T>(path: string, body?: unknown): Promise<T> {
+  return sendWithCsrf<T>("POST", path, body);
+}
+
+/** PATCHes `body` as JSON (with CSRF protection). */
+export function apiPatch<T>(path: string, body: unknown): Promise<T> {
+  return sendWithCsrf<T>("PATCH", path, body);
 }

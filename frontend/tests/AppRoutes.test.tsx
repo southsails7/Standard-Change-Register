@@ -1,43 +1,74 @@
 import { screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 
 import { AppRoutes } from "../src/routes/AppRoutes";
+import { ENGINEER, mockApi, SIGNED_OUT } from "./mockApi";
 import { renderWithProviders } from "./renderWithProviders";
 
-/** Makes fetch resolve with `body` and HTTP `status`. */
-function mockFetch(body: unknown, status = 200) {
-  return vi.spyOn(globalThis, "fetch").mockResolvedValue(
-    new Response(JSON.stringify(body), {
-      status,
-      headers: { "Content-Type": "application/json" },
-    }),
-  );
-}
+describe("route guard (US1)", () => {
+  it("redirects a signed-out visitor to the sign in page", async () => {
+    mockApi({ "GET /api/auth/me": SIGNED_OUT });
 
-describe("home page", () => {
-  it("shows the service as running when the API is healthy", async () => {
-    mockFetch({ status: "ok", database: "ok", version: "abc123" });
-
-    renderWithProviders(<AppRoutes />);
+    renderWithProviders(<AppRoutes />, "/");
 
     expect(
-      screen.getByRole("heading", { level: 1, name: /hello from the standard/i }),
+      await screen.findByRole("heading", { level: 1, name: "Sign in" }),
     ).toBeInTheDocument();
-    expect(await screen.findByText(/service is running/i)).toHaveTextContent("abc123");
-    expect(document.title).toBe("Home - Standard Change Register");
+    expect(document.title).toBe("Sign in - Standard Change Register");
   });
 
-  it("shows an error alert when the API is unavailable", async () => {
-    mockFetch({ status: "degraded", database: "unreachable", version: "x" }, 503);
+  it("shows the home page with role chip and initials when signed in", async () => {
+    mockApi({ "GET /api/auth/me": { body: ENGINEER } });
 
-    renderWithProviders(<AppRoutes />);
+    renderWithProviders(<AppRoutes />, "/");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Welcome, Alice W" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Engineer")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Signed in as Alice W" })).toHaveTextContent(
+      "AW",
+    );
+  });
+
+  it("signs out, returns to sign in and confirms it", async () => {
+    let signedIn = true;
+    mockApi({
+      "GET /api/auth/me": () => (signedIn ? { body: ENGINEER } : SIGNED_OUT),
+      "POST /api/auth/logout": () => {
+        signedIn = false;
+        return { body: { message: "You have signed out." } };
+      },
+    });
+    renderWithProviders(<AppRoutes />, "/");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Sign in" }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("You have signed out.")).toBeInTheDocument();
+  });
+
+  it("shows an error if the service cannot be reached", async () => {
+    mockApi({
+      "GET /api/auth/me": {
+        status: 500,
+        body: { error: { code: "INTERNAL_ERROR", message: "Something went wrong" } },
+      },
+    });
+
+    renderWithProviders(<AppRoutes />, "/");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/service is unavailable/i);
   });
 });
 
-describe("unknown routes", () => {
-  it("shows the Page not found page with a link home", () => {
+describe("unknown routes (US10)", () => {
+  it("shows the Page not found page with a link home", async () => {
+    mockApi({ "GET /api/auth/me": SIGNED_OUT });
+
     renderWithProviders(<AppRoutes />, "/no/such/page");
 
     expect(

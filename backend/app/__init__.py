@@ -8,10 +8,11 @@ from typing import Any
 from flask import Flask
 
 from app.api import register_api
+from app.auth.setup import init_auth
 from app.config import BaseConfig, get_config
 from app.container import init_services
 from app.errors import register_error_handlers
-from app.extensions import db
+from app.database import Database
 from app.logging_config import configure_logging
 from app.middleware import register_middleware
 from app.spa import spa_bp
@@ -42,8 +43,10 @@ def create_app(
     app.config.update(overrides or {})
 
     configure_logging(app)
-    db.init_app(app)
-    init_services(app, db)
+    database = Database()
+    database.init_app(app)
+    init_services(app, database)
+    init_auth(app)
     register_middleware(app)
     register_error_handlers(app)
     register_api(app)

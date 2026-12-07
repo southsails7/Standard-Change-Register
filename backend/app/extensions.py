@@ -1,10 +1,15 @@
-"""Shared extension instances, created once and bound in ``create_app``.
+"""Flask extension instances, created once and bound to each app in
+``create_app``. They support several apps per process (as the tests use).
 
-Keeping them here avoids circular imports: any module can import ``db``
-without importing the app factory.
+The database is not here: each app owns its own ``Database`` (see
+``app/database.py``) so two apps can never share or replace an engine.
 """
 
-from app.database import Database
+from flask_login import LoginManager
+from flask_wtf.csrf import CSRFProtect
 
-#: Engine and request-scoped session; used only by repositories.
-db = Database()
+#: Session-based sign-in (Flask-Login).
+login_manager = LoginManager()
+
+#: CSRF protection for every state-changing request.
+csrf = CSRFProtect()
