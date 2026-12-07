@@ -1,0 +1,23 @@
+[project]
+name = "standard-change-register"
+version = "0.1.0"
+description = "Proof-of-concept register for pre-approved standard changes."
+requires-python = ">=3.12,<3.13"
+
+[tool.black]
+line-length = 88
+target-version = ["py312"]
+extend-exclude = "migrations/versions"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false

@@ -1,0 +1,21 @@
+# Local use only: `docker compose up --build`, then open http://localhost:8000
+services:
+  app:
+    build:
+      context: .
+      args:
+        APP_VERSION: local
+    image: standard-change-register:local
+    ports:
+      - "8000:10000"
+    environment:
+      # Development mode allows the insecure default SECRET_KEY and a
+      # non-Secure session cookie, because localhost is plain HTTP.
+      FLASK_ENV: development
+      LOG_LEVEL: INFO
+    volumes:
+      # Keep the SQLite database between local restarts (unlike Render).
+      - app-data:/app/instance
+
+volumes:
+  app-data:

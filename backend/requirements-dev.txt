@@ -1,0 +1,8 @@
+# Development and CI dependencies: runtime packages plus test and quality tools.
+-r requirements.txt
+pytest==9.2.0
+pytest-cov==7.1.0
+black==26.12.0
+flake8==7.5.0
+pre-commit==4.7.0
+python-dotenv==1.2.4

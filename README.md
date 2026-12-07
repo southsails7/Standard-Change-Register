@@ -1,2 +1,130 @@
-# Standard-Change-Register
-Standard Change Register - NU Uni Project
+# Standard Change Register
+
+A proof-of-concept web application that removes unnecessary security assurance
+for low-risk production changes. Engineers raise change requests; a change that
+matches an active entry in a pre-approved **standard change catalogue** is
+classified low risk and approved automatically, while anything else goes to a
+**Security Reviewer**. Every action is written to an insert-only audit log.
+
+> **Status:** Phase 1 of 7: scaffold, tooling, Docker, CI/CD skeleton, a
+> "hello world" SPA and `GET /api/health`. See [`milestones/`](milestones/).
+
+## Architecture
+
+One Docker container runs Gunicorn + Flask. Flask serves the built React app as
+static files (single origin, no CORS) and a JSON API under `/api`.
+
+```
+React SPA (MUI) ──fetch JSON, same origin──▶ Flask blueprints (HTTP only)
+                                               │ Pydantic schemas (validation)
+                                               │ Services (business rules)
+                                               │ Repositories (all SQLAlchemy)
+                                               ▼ SQLAlchemy models + Alembic ─▶ SQLite
+Cross-cutting: logging, auth, CSRF, error handlers
+```
+
+Design diagrams are in [`docs/architecture/`](docs/architecture/) and the
+wireframes in [`docs/frontend/`](docs/frontend/). Design decisions are recorded
+in [`docs/DECISIONS.md`](docs/DECISIONS.md).
+
+| Folder | Contents |
+|---|---|
+| `backend/` | Flask app (`app/`), tests, Gunicorn config, container entrypoint |
+| `frontend/` | React + TypeScript (Vite, MUI) single-page app and its tests |
+| `.github/workflows/` | CI (`ci.yml`) and CD (`cd.yml`) pipelines |
+| `docs/` | Design artefacts, decisions, API, CI/CD and test documentation |
+| `milestones/` | One summary per completed phase |
+
+## Run with Docker (recommended)
+
+Requires Docker Desktop.
+
+```bash
+docker compose up --build
+```
+
+Open <http://localhost:8000>. Health check: <http://localhost:8000/api/health>.
+
+## Run without Docker
+
+Requires Python 3.12 and Node.js 26 (LTS).
+
+**Back end** (from `backend/`):
+
+```bash
+python -m venv .venv
+.venv/Scripts/activate            # Windows (Git Bash: source .venv/Scripts/activate)
+# source .venv/bin/activate       # macOS / Linux
+pip install -r requirements-dev.txt
+FLASK_ENV=development flask --app wsgi run      # http://127.0.0.1:5000
+```
+
+In PowerShell set the variable first: `$env:FLASK_ENV = "development"`.
+
+**Front end** (from `frontend/`, in a second terminal):
+
+```bash
+npm ci
+npm run dev                        # http://localhost:5173 (proxies /api to Flask)
+```
+
+To have Flask serve the front end itself instead (as in production), run
+`npm run build` and open <http://127.0.0.1:5000>.
+
+## Environment variables
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `FLASK_ENV` | `production` | `development`, `testing` or `production`. Only `development` allows insecure defaults. |
+| `SECRET_KEY` | *(required in production)* | Signs session cookies and CSRF tokens. Development has a fixed local default. |
+| `DATABASE_URL` | `sqlite:///backend/instance/app.db` (Docker: `sqlite:////app/instance/app.db`) | SQLAlchemy database URL. A Postgres URL also works. |
+| `STATIC_DIR` | `frontend/dist` (Docker: `/app/static`) | Folder containing the built React app. |
+| `LOG_LEVEL` | `INFO` (`DEBUG` in development) | Python logging level. |
+| `LOG_DIR` | `backend/logs` (Docker: `/app/logs`) | Folder for the rotating `app.log`. |
+| `APP_VERSION` | `dev` | Version shown by `/api/health`; CI sets it to the commit SHA. |
+| `PORT` | `10000` | Port Gunicorn listens on (set by Render). |
+| `WEB_CONCURRENCY` | `2` | Number of Gunicorn worker processes. |
+
+Demo account variables and their development defaults are added in Phase 2.
+
+## Tests and quality checks
+
+| What | Command (directory) |
+|---|---|
+| Back-end tests + coverage (≥ 80%) | `pytest --cov --cov-fail-under=80` (`backend/`) |
+| Python formatting | `black --check .` (`backend/`) |
+| Python lint | `flake8` (`backend/`) |
+| Front-end tests | `npm test` (`frontend/`) |
+| Front-end lint / format / types | `npm run lint`, `npm run format:check`, `npx tsc --noEmit` (`frontend/`) |
+| End-to-end + accessibility | Added in Phase 7 |
+
+### Pre-commit hooks
+
+The hooks in `.pre-commit-config.yaml` run black, flake8, ESLint, Prettier and
+`tsc` before each commit. Install them once, from the repository root, after
+setting up both the back end and the front end:
+
+```bash
+backend/.venv/Scripts/pre-commit install      # Windows
+# backend/.venv/bin/pre-commit install        # macOS / Linux
+pre-commit run --all-files                    # optional: check everything now
+```
+
+## Deployment
+
+Pushes to `main` that pass CI are built into an image, pushed to GitHub
+Container Registry and deployed to a Render free web service. The one-off setup
+(Render service, secrets, branch protection) is described in
+[`docs/CI_CD.md`](docs/CI_CD.md).
+
+## Known limitations
+
+- **Ephemeral database on Render's free tier.** The filesystem is reset on every
+  restart or deploy, so the SQLite database is recreated and re-seeded at
+  start-up. Data entered in the demo does not survive a restart.
+- **Cold starts.** Free Render services sleep when idle; the first request can
+  take up to a minute.
+- **Simulated notifications.** Email notifications (a "Could" item) are only
+  written to the log.
+- **No single sign-on.** Out of scope ("Won't"); local accounts only.
+- Not accredited for production use.

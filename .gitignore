@@ -51,6 +51,7 @@ coverage.xml
 .hypothesis/
 .pytest_cache/
 cover/
+BUILD_PROMPT.md
 
 # Translations
 *.mo
@@ -221,3 +222,25 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Standard Change Register additions ---
+# Application runtime state
+backend/logs/
+*.db
+*.sqlite3
+
+# Node / front end
+node_modules/
+frontend/coverage/
+*.tsbuildinfo
+
+# Playwright
+e2e/test-results/
+e2e/playwright-report/
+e2e/blob-report/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
