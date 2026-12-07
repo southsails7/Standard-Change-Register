@@ -31,6 +31,7 @@ def build_seed(users: FakeUserRepository, passwords: dict[str, str | None]):
     uow = FakeUnitOfWork()
     service = SeedService(
         repositories,
+        unused,  # type: ignore[arg-type]  # the classifier is never reached
         AuditService(FakeAuditRepository(), clock),
         uow,
         FakeHasher(),

@@ -174,3 +174,52 @@ and consequences. Entries that differ from the design artefacts are marked
 
 - **Decision:** The signed-in user is a TanStack Query entry (`["auth","me"]`). Any 401 from any request sets it to `null`, and the route guard then redirects to `/login`, remembering the page the user wanted. The CSRF token is cached in the API client, cleared on sign-in and sign-out, and refreshed once automatically after a `CSRF_FAILED` response.
 - **Consequences:** Session timeout is handled in one place. The route guard is for usability only; the server enforces every rule.
+
+## D24. Risk classification as an injected strategy
+
+- **Context:** Section 4 asks for a `RiskClassifier` strategy so new rules can be added without editing the service.
+- **Decision:**
+  - `RiskClassifier.classify(change) -> RiskAssessment`. The assessment holds the risk level, a reason code, the matched catalogue code, and the next status it implies.
+  - `StandardChangeMatchClassifier` looks up the request's standard change through a repository: an active entry gives low risk; none or inactive gives high.
+  - The composition root picks the classifier. The seed uses the same one, which replaces the Phase 2 stop-gap in D22.
+- **Alternatives:** Passing only the standard change to `classify`. That is simpler, but a future rule (for example based on the product) would need the signature changed.
+- **Consequences:** The service never mentions the catalogue rule. A deactivated entry automatically sends a draft to review, and the audit details record why (`reason`).
+
+## D25. One state machine for every status change
+
+- **Decision:** `app/services/workflow.py` holds the allowed transitions from the workflow diagram in one table. `require_transition()` and `require_editable()` raise `ConflictError` (409) with a message naming the request and its status, for example "CR-0003 cannot be submitted because it is auto-approved."
+- **Consequences:** The rules are tested once, exhaustively (every pair of statuses). Phase 4 reuses them for review decisions.
+
+## D26. Editing a rejected request returns it to draft; only drafts can be submitted
+
+- **Context:** The workflow says `rejected → draft (engineer edits and resubmits)`, and rule 2 allows editing in `draft` or `rejected`. Neither says what triggers the move back.
+- **Decision:** Saving an edit to a rejected request moves it to `draft`, audited as `CR_UPDATED` with `previous_status: "rejected"`. Submit accepts only drafts, so a rejected request cannot be resubmitted without changes. The reviewer's earlier review stays on the request's history.
+- **Alternatives:** Allowing submit straight from `rejected`. Rejected because it skips the diagram's `draft` step and invites resubmitting unchanged.
+
+## D27. Planned date is checked on create, edit and submit
+
+- **Decision:** The "not in the past" rule (Europe/London date) applies when a request is created, when its date is edited, and again on submit, because a draft saved last week may now have a past date. A failure on submit is a 422 against `planned_date`, so the engineer is told to edit the date.
+
+## D28. Engineers get 403 for other engineers' requests
+
+- **Decision:** An engineer opening, editing, submitting or implementing someone else's request gets 403 ("You can only view/change your own change requests.") rather than 404, and the refusal is logged at WARNING. This matches the API table ("403 wrong role or not the owner") and the "not owner" test case in section 13. Reviewers and admins can view any request but take no engineer actions.
+- **Alternatives:** 404, which would hide whether a reference exists. That isn't needed here: everyone using the tool is staff, and references are sequential anyway.
+
+## D29. The server tells the UI which actions are allowed
+
+- **Decision:** The change request detail includes `actions` (`edit`, `submit`, `implement`), computed by `ChangeRequestService.available_actions` from the workflow and ownership rules. The React page shows only those buttons.
+- **Consequences:** The workflow rules live in one place (the back end). The UI cannot offer a button the server would refuse.
+
+## D30. References generated as the highest number plus one
+
+- **Decision:** The next `CR-` number is the highest number used so far, plus one. The repository reads it with `MAX(CAST(SUBSTR(reference, 4) AS INTEGER))`, which works on SQLite and Postgres. Change requests are never deleted, so numbers are never reused, and the UNIQUE constraint on `reference` is the backstop if two engineers create a request at the same moment.
+- **Alternatives:** Deriving the reference from the row ID after insert. That needs a second write and a temporary value for the NOT NULL column.
+
+## D31. Change request front end in Phase 3
+
+- **Decision:**
+  - Phase 3 adds `/requests` (a paged list; the status cards and filters come in Phase 5), `/requests/new`, `/requests/:id` and **`/requests/:id/edit`**. The edit route is not in section 11's route list, but rule 2 needs an edit screen. It reuses the Raise a change form.
+  - `/` now redirects to `/requests`.
+  - Status chips always show their text label, with colour pairs that each pass WCAG AA (5.7:1 or better, checked by a unit test).
+  - The type of change is a radio group of active catalogue entries plus "Something else". A live status message says whether the change will be auto-approved or reviewed.
+- **Consequences:** Reviewers and admins can open `/requests` (titled "All change requests") until their own pages arrive in Phases 4 and 5.

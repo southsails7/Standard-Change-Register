@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { AppRoutes } from "../src/routes/AppRoutes";
-import { ENGINEER, mockApi, SIGNED_OUT } from "./mockApi";
+import { EMPTY_LIST, ENGINEER, mockApi, SIGNED_OUT } from "./mockApi";
 import { renderWithProviders } from "./renderWithProviders";
 
 /** Renders the app at /login with nobody signed in. */
@@ -127,10 +127,11 @@ describe("sign in page (US1, US10)", () => {
     );
   });
 
-  it("signs in with a CSRF token and goes to the home page", async () => {
+  it("signs in with a CSRF token and goes to the change request list", async () => {
     let signedIn = false;
     const fetchSpy = await openLoginPage({
       "GET /api/auth/me": () => (signedIn ? { body: ENGINEER } : SIGNED_OUT),
+      ...EMPTY_LIST,
       "POST /api/auth/login": () => {
         signedIn = true;
         return { body: ENGINEER };
@@ -140,7 +141,7 @@ describe("sign in page (US1, US10)", () => {
     await fillIn("alice.w@standardchangeregister.com", "Engineer-demo-1");
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Welcome, Alice W" }),
+      await screen.findByRole("heading", { level: 1, name: "My change requests" }),
     ).toBeInTheDocument();
     expect(await screen.findByText("You are signed in as Alice W.")).toBeInTheDocument();
     const loginCall = fetchSpy.mock.calls.find(([url]) => url === "/api/auth/login");

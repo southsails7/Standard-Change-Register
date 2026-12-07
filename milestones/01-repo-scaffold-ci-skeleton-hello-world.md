@@ -43,6 +43,39 @@ the smoke test confirms the deployed commit SHA. Setup steps are in
 | Docker image build and run | Passes in CI (`e2e-accessibility` and `docker` jobs, Trivy scan) |
 | Render deployment | Live; CD smoke test passes |
 
+## UI at the start and end of the phase
+
+Captured with `e2e/capture-screenshots.mjs` (Playwright driving Chrome) against a Docker build of the phase's code with the seeded demo data.
+
+### Start
+
+There was no UI: the phase began with an empty repository.
+
+### End
+
+![Hello world page calling `/api/health` and announcing the result](screenshots/phase-1/01-hello-world-health-check.png)
+*Hello world page calling `/api/health` and announcing the result*
+
+
+![Custom "Page not found" page for unknown routes](screenshots/phase-1/02-page-not-found.png)
+*Custom "Page not found" page for unknown routes*
+
+## Retrospective
+
+**What went well**
+- Building `/api/health` through every layer (route → service → repository →
+  database) on day one proved the architecture and the dependency injection
+  before any feature depended on them.
+- CI and CD were green from the first phase, and the smoke test checks the
+  deployed commit SHA, so a stale deployment cannot pass silently.
+
+**What I'd change**
+- Agree the versioning and changelog at the start. A stray `1.0.0` tag was
+  created, and the changelog was only added after `0.0.1` was tagged.
+- Settle line endings for every tool up front. `.gitattributes` was set, but
+  Prettier's `endOfLine` was not, which broke the pre-commit hook on Windows
+  two phases later.
+
 ## Next
 
 Phase 2: models, Alembic migrations and triggers, seed data, authentication and

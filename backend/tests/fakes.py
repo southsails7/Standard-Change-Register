@@ -9,7 +9,8 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 
 from app.clock import LONDON
-from app.models import AuditLog, User
+from app.models import AuditLog, ChangeRequest, Product, Review, StandardChange, User
+from app.repositories.pagination import Page, PageRequest
 
 
 class FixedClock:
@@ -103,6 +104,117 @@ class FakeAuditRepository:
     def actions(self) -> list[str]:
         """The recorded action names, in order."""
         return [entry.action for entry in self.entries]
+
+
+class FakeEntityRepository:
+    """Base for fakes that store rows in a dict and assign IDs on ``add``."""
+
+    def __init__(self, *rows: object) -> None:
+        self.rows: dict[int, object] = {}
+        for row in rows:
+            self.add(row)
+
+    def get(self, entity_id: int):
+        """Return the row with this ID, or None."""
+        return self.rows.get(entity_id)
+
+    def add(self, entity):
+        """Store the row, assigning the next ID if it has none."""
+        if entity.id is None:
+            entity.id = max(self.rows, default=0) + 1
+        self.rows[entity.id] = entity
+        return entity
+
+
+class FakeProductRepository(FakeEntityRepository):
+    """Products in memory."""
+
+    def list_active(self) -> list[Product]:
+        """Active products by name."""
+        return sorted(
+            (p for p in self.rows.values() if p.is_active), key=lambda p: p.name
+        )
+
+
+class FakeStandardChangeRepository(FakeEntityRepository):
+    """Catalogue entries in memory."""
+
+    def list_active(self) -> list[StandardChange]:
+        """Active entries by code."""
+        return sorted(
+            (s for s in self.rows.values() if s.is_active), key=lambda s: s.code
+        )
+
+
+class FakeReviewRepository(FakeEntityRepository):
+    """Reviews in memory."""
+
+    def list_for_change_request(self, change_request_id: int) -> list[Review]:
+        """A request's reviews (insertion order reversed: newest first)."""
+        return [
+            r
+            for r in reversed(self.rows.values())
+            if r.change_request_id == change_request_id
+        ]
+
+
+class FakeChangeRequestRepository(FakeEntityRepository):
+    """Change requests in memory."""
+
+    def highest_reference_number(self) -> int:
+        """Largest number in any "CR-0000" reference."""
+        return max((int(c.reference[3:]) for c in self.rows.values()), default=0)
+
+    def list_page(
+        self, page: PageRequest, requester_id: int | None = None
+    ) -> Page[ChangeRequest]:
+        """Newest (highest ID) first, optionally only one requester's."""
+        rows = [
+            c
+            for c in sorted(self.rows.values(), key=lambda c: c.id, reverse=True)
+            if requester_id is None or c.requester_id == requester_id
+        ]
+        items = rows[page.offset : page.offset + page.page_size]
+        return Page(
+            items=items, total=len(rows), page=page.page, page_size=page.page_size
+        )
+
+
+def make_product(**overrides: object) -> Product:
+    """An active product."""
+    values: dict[str, object] = {"id": None, "name": "Case Portal", "is_active": True}
+    values.update(overrides)
+    return Product(**values)
+
+
+def make_standard_change(**overrides: object) -> StandardChange:
+    """An active catalogue entry, SC-004."""
+    values: dict[str, object] = {
+        "id": None,
+        "code": "SC-004",
+        "title": "Minor user interface change",
+        "is_active": True,
+    }
+    values.update(overrides)
+    return StandardChange(**values)
+
+
+def make_change_request(**overrides: object) -> ChangeRequest:
+    """A draft owned by user 1, planned for 8 December 2026."""
+    values: dict[str, object] = {
+        "id": None,
+        "reference": "CR-0001",
+        "title": "Add reset button",
+        "description": "Adds a reset button to the search form.",
+        "product_id": 1,
+        "requester_id": 1,
+        "standard_change_id": None,
+        "risk_level": None,
+        "status": "draft",
+        "planned_date": date(2026, 12, 8),
+    }
+    values.update(overrides)
+    return ChangeRequest(**values)
 
 
 def make_user(**overrides: object) -> User:

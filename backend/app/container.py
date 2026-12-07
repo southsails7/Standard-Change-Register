@@ -30,8 +30,14 @@ from app.repositories.user_repository import SqlAlchemyUserRepository
 from app.seed.service import SeedRepositories, SeedService
 from app.services.audit_service import AuditService
 from app.services.auth_service import AuthService, LockoutPolicy
+from app.services.catalogue_service import CatalogueService
+from app.services.change_request_service import (
+    ChangeRequestRepositories,
+    ChangeRequestService,
+)
 from app.services.health_service import HealthService
 from app.services.passwords import WerkzeugPasswordHasher
+from app.services.risk import StandardChangeMatchClassifier
 
 _EXTENSION_KEY = "services"
 
@@ -43,6 +49,8 @@ class Services:
     health: HealthService
     audit: AuditService
     auth: AuthService
+    catalogue: CatalogueService
+    change_requests: ChangeRequestService
     seed: SeedService
 
 
@@ -53,7 +61,14 @@ def build_services(app: Flask, database: Database) -> Services:
     hasher = WerkzeugPasswordHasher()
     unit_of_work = SqlAlchemyUnitOfWork(sessions)
     users = SqlAlchemyUserRepository(sessions)
+    products = SqlAlchemyProductRepository(sessions)
+    standard_changes = SqlAlchemyStandardChangeRepository(sessions)
+    change_requests = SqlAlchemyChangeRequestRepository(sessions)
+    reviews = SqlAlchemyReviewRepository(sessions)
     audit = AuditService(SqlAlchemyAuditRepository(sessions), clock)
+    # The risk rule is chosen here; services only know the RiskClassifier
+    # protocol (strategy pattern, open/closed).
+    classifier = StandardChangeMatchClassifier(standard_changes)
 
     return Services(
         health=HealthService(
@@ -71,14 +86,28 @@ def build_services(app: Flask, database: Database) -> Services:
                 lock_minutes=app.config["LOGIN_LOCK_MINUTES"],
             ),
         ),
+        catalogue=CatalogueService(products, standard_changes),
+        change_requests=ChangeRequestService(
+            ChangeRequestRepositories(
+                change_requests=change_requests,
+                products=products,
+                standard_changes=standard_changes,
+                reviews=reviews,
+            ),
+            classifier,
+            audit,
+            unit_of_work,
+            clock,
+        ),
         seed=SeedService(
             SeedRepositories(
                 users=users,
-                products=SqlAlchemyProductRepository(sessions),
-                standard_changes=SqlAlchemyStandardChangeRepository(sessions),
-                change_requests=SqlAlchemyChangeRequestRepository(sessions),
-                reviews=SqlAlchemyReviewRepository(sessions),
+                products=products,
+                standard_changes=standard_changes,
+                change_requests=change_requests,
+                reviews=reviews,
             ),
+            classifier,
             audit,
             unit_of_work,
             hasher,

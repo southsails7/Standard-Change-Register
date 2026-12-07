@@ -35,6 +35,13 @@ export function mockApi(routes: Record<string, MockHandler>) {
   });
 }
 
+/** An engineer with no change requests yet (the list's first page). */
+export const EMPTY_LIST: Record<string, MockHandler> = {
+  "GET /api/change-requests?page=1&page_size=20": {
+    body: { items: [], total: 0, page: 1, page_size: 20, pages: 1 },
+  },
+};
+
 export const ENGINEER = {
   id: 1,
   name: "Alice W",

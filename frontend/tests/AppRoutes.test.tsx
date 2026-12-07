@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { AppRoutes } from "../src/routes/AppRoutes";
-import { ENGINEER, mockApi, SIGNED_OUT } from "./mockApi";
+import { EMPTY_LIST, ENGINEER, mockApi, SIGNED_OUT } from "./mockApi";
 import { renderWithProviders } from "./renderWithProviders";
 
 describe("route guard (US1)", () => {
@@ -18,13 +18,13 @@ describe("route guard (US1)", () => {
     expect(document.title).toBe("Sign in - Standard Change Register");
   });
 
-  it("shows the home page with role chip and initials when signed in", async () => {
-    mockApi({ "GET /api/auth/me": { body: ENGINEER } });
+  it("sends a signed-in user to their change requests, with role chip and initials", async () => {
+    mockApi({ "GET /api/auth/me": { body: ENGINEER }, ...EMPTY_LIST });
 
     renderWithProviders(<AppRoutes />, "/");
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Welcome, Alice W" }),
+      await screen.findByRole("heading", { level: 1, name: "My change requests" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Engineer")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Signed in as Alice W" })).toHaveTextContent(
@@ -36,6 +36,7 @@ describe("route guard (US1)", () => {
     let signedIn = true;
     mockApi({
       "GET /api/auth/me": () => (signedIn ? { body: ENGINEER } : SIGNED_OUT),
+      ...EMPTY_LIST,
       "POST /api/auth/logout": () => {
         signedIn = false;
         return { body: { message: "You have signed out." } };

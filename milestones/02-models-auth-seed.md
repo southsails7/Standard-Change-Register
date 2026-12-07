@@ -2,9 +2,8 @@
 
 **Date:** 2026-12-07
 **Branch:** `feat/models`
-**Status:** Built and verified locally; awaiting review, commit and merge.
-Before deploying, the three `DEMO_*_PASSWORD` variables must be set on Render
-(see [`docs/CI_CD.md`](../docs/CI_CD.md)).
+**Status:** Complete. Merged, tagged `0.0.2` and deployed to Render, with the
+three `DEMO_*_PASSWORD` variables set (see [`docs/CI_CD.md`](../docs/CI_CD.md)).
 
 ## What was built
 
@@ -59,6 +58,67 @@ Before deploying, the three `DEMO_*_PASSWORD` variables must be set on Render
 | `npm run build` | Pass |
 | `docker compose up --build` | Migrates, seeds ("3 users, 3 products, 7 standard changes, 12 change requests"), serves; sign-in works; after a restart the seed is skipped |
 | Manual API smoke test | CSRF required; 422 field messages; generic 401; cookie HttpOnly, SameSite=Lax, 30 minutes; logout ends the session |
+
+## UI at the start and end of the phase
+
+Captured with `e2e/capture-screenshots.mjs` (Playwright driving Chrome) against a Docker build of the phase's code with the seeded demo data.
+
+### Start
+
+The end state of Phase 1 (tag `0.0.1`): the hello world page.
+
+![Hello world page calling `/api/health` and announcing the result](screenshots/phase-1/01-hello-world-health-check.png)
+*Hello world page calling `/api/health` and announcing the result*
+
+
+![Custom "Page not found" page for unknown routes](screenshots/phase-1/02-page-not-found.png)
+*Custom "Page not found" page for unknown routes*
+
+
+### End
+
+![Sign in page](screenshots/phase-2/01-sign-in.png)
+*Sign in page*
+
+
+![Error summary linking to each invalid field, with inline messages](screenshots/phase-2/02-sign-in-error-summary.png)
+*Error summary linking to each invalid field, with inline messages*
+
+
+![Generic message for a wrong email or password (no account enumeration)](screenshots/phase-2/03-sign-in-wrong-details.png)
+*Generic message for a wrong email or password (no account enumeration)*
+
+
+![Signed in: confirmation toast, role chip, initials and Sign out (US10)](screenshots/phase-2/04-signed-in-home.png)
+*Signed in: confirmation toast, role chip, initials and Sign out (US10)*
+
+
+![Sign-out confirmation](screenshots/phase-2/05-signed-out-confirmation.png)
+*Sign-out confirmation*
+
+
+![Sign in page reflowed at 320 px wide (WCAG 1.4.10)](screenshots/phase-2/06-sign-in-320px.png)
+*Sign in page reflowed at 320 px wide (WCAG 1.4.10)*
+
+## Retrospective
+
+**What went well**
+- Copying a migrated template database for each test kept 127 tests (and
+  later 288) fast while still running against real SQLite with triggers.
+- One error envelope and plain-English field messages from the start meant the
+  front end's error summary needed no special cases.
+- Authentication was covered end to end (lockout, CSRF, session expiry, audit)
+  at 98% coverage before any feature was built on it.
+
+**What I'd change**
+- Update the pipeline in the same change as the config. The required
+  `DEMO_*_PASSWORD` variables were added to the app but not to `ci.yml`, so CI
+  failed after the push.
+- Agree the demo personas before writing the seed. Renaming to three users
+  (Alice, Bob and Eve W) and moving everything to `@standardchangeregister.com`
+  touched seed data, tests and docs after the build was finished.
+- Read the user stories against the role model earlier: the US6 conflict (a
+  reviewer can never raise a request) was only spotted while building.
 
 ## Open question
 

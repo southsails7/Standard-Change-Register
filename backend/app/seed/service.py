@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 
 from app.clock import Clock
 from app.models import ChangeRequest, Product, Review, StandardChange, User
-from app.models.enums import AuditAction, ChangeStatus, ReviewDecision, RiskLevel
+from app.models.enums import AuditAction, ChangeStatus, ReviewDecision
 from app.repositories.base import UnitOfWork
 from app.repositories.change_request_repository import ChangeRequestRepository
 from app.repositories.product_repository import ProductRepository
@@ -19,6 +19,8 @@ from app.repositories.user_repository import UserRepository
 from app.seed import data
 from app.services.audit_service import AuditService
 from app.services.passwords import PasswordHasher
+from app.services.references import change_request_reference, standard_change_code
+from app.services.risk import RiskAssessment, RiskClassifier
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +52,7 @@ class SeedService:
     def __init__(
         self,
         repositories: SeedRepositories,
+        classifier: RiskClassifier,
         audit: AuditService,
         unit_of_work: UnitOfWork,
         hasher: PasswordHasher,
@@ -57,6 +60,7 @@ class SeedService:
         passwords: Mapping[str, str | None],
     ) -> None:
         self._repos = repositories
+        self._classifier = classifier
         self._audit = audit
         self._uow = unit_of_work
         self._hasher = hasher
@@ -154,7 +158,7 @@ class SeedService:
         at = self._days_ago(CATALOGUE_CREATED_DAYS_AGO)
         catalogue: dict[str, StandardChange] = {}
         for number, item in enumerate(data.STANDARD_CHANGES, start=1):
-            code = f"SC-{number:03d}"
+            code = standard_change_code(number)
             entry = self._repos.standard_changes.add(
                 StandardChange(
                     code=code,
@@ -189,7 +193,11 @@ class SeedService:
         products: dict[str, Product],
         catalogue: dict[str, StandardChange],
     ) -> None:
-        """Create one change request with its review and audit history."""
+        """Create one change request with its review and audit history.
+
+        Submitted requests are classified by the same ``RiskClassifier`` the
+        app uses, so seeded risk levels always follow the real rule.
+        """
         created_at = self._days_ago(item.created_days_ago)
         standard_change = (
             catalogue[item.standard_change] if item.standard_change else None
@@ -197,13 +205,12 @@ class SeedService:
         requester = users[item.requester]
         change = self._repos.change_requests.add(
             ChangeRequest(
-                reference=f"CR-{number:04d}",
+                reference=change_request_reference(number),
                 title=item.title,
                 description=item.description,
                 product_id=products[item.product].id,
                 requester_id=requester.id,
                 standard_change_id=standard_change.id if standard_change else None,
-                risk_level=self._risk_for(item, standard_change),
                 status=item.status.value,
                 planned_date=self._clock.today() + timedelta(days=item.planned_in_days),
                 created_at=created_at,
@@ -213,8 +220,10 @@ class SeedService:
         self._record(AuditAction.CR_CREATED, requester.id, change, created_at)
         if item.status is ChangeStatus.DRAFT:
             return
+        assessment = self._classifier.classify(change)
+        change.risk_level = assessment.risk_level.value
         submitted_at = created_at + timedelta(minutes=5)
-        self._record_submission(change, requester.id, standard_change, submitted_at)
+        self._record_submission(change, requester.id, assessment, submitted_at)
         if item.review is not None:
             self._seed_review(change, item.review, users)
         if item.status is ChangeStatus.IMPLEMENTED:
@@ -229,21 +238,34 @@ class SeedService:
         self,
         change: ChangeRequest,
         requester_id: int,
-        standard_change: StandardChange | None,
+        assessment: RiskAssessment,
         at: datetime,
     ) -> None:
-        """Audit the submit and the classifier's outcome."""
-        self._record(AuditAction.CR_SUBMITTED, requester_id, change, at)
-        if standard_change is not None:
+        """Audit the submit and the classifier's outcome (as the app does)."""
+        code = assessment.standard_change_code
+        self._record(
+            AuditAction.CR_SUBMITTED,
+            requester_id,
+            change,
+            at,
+            {"standard_change": code},
+        )
+        if assessment.status is ChangeStatus.AUTO_APPROVED:
             self._record(
                 AuditAction.CR_AUTO_APPROVED,
                 requester_id,
                 change,
                 at,
-                {"standard_change": standard_change.code},
+                {"standard_change": code},
             )
         else:
-            self._record(AuditAction.CR_SENT_FOR_REVIEW, requester_id, change, at)
+            self._record(
+                AuditAction.CR_SENT_FOR_REVIEW,
+                requester_id,
+                change,
+                at,
+                {"reason": assessment.reason},
+            )
 
     def _seed_review(
         self, change: ChangeRequest, review: data.SeedReview, users: dict[str, User]
@@ -283,16 +305,6 @@ class SeedService:
         )
 
     # --- helpers -----------------------------------------------------------
-    def _risk_for(
-        self, item: data.SeedChangeRequest, standard_change: StandardChange | None
-    ) -> str | None:
-        """Drafts are unclassified; otherwise low only for a catalogue match."""
-        if item.status is ChangeStatus.DRAFT:
-            return None
-        if standard_change is not None and standard_change.is_active:
-            return RiskLevel.LOW.value
-        return RiskLevel.HIGH.value
-
     def _record(
         self,
         action: AuditAction,
@@ -301,9 +313,14 @@ class SeedService:
         at: datetime,
         details: dict[str, object] | None = None,
     ) -> None:
-        """Audit an action on a change request at a given time."""
+        """Audit an action on a change request at a given time (with its
+        reference, as ``ChangeRequestService`` does)."""
         self._audit.record(
-            action, user_id, change_request_id=change.id, details=details, at=at
+            action,
+            user_id,
+            change_request_id=change.id,
+            details={"reference": change.reference, **(details or {})},
+            at=at,
         )
 
     def _days_ago(self, days: int) -> datetime:
