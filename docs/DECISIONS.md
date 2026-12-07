@@ -207,7 +207,7 @@ and consequences. Entries that differ from the design artefacts are marked
 
 ## D29. The server tells the UI which actions are allowed
 
-- **Decision:** The change request detail includes `actions` (`edit`, `submit`, `implement`), computed by `ChangeRequestService.available_actions` from the workflow and ownership rules. The React page shows only those buttons.
+- **Decision:** The change request detail includes `actions` (`edit`, `submit`, `implement`), computed from the workflow and ownership rules (by `ChangeRequestPolicy.actions` since D49). The React page shows only those buttons.
 - **Consequences:** The workflow rules live in one place (the back end). The UI cannot offer a button the server would refuse.
 
 ## D30. References generated as the highest number plus one
@@ -365,3 +365,16 @@ and consequences. Entries that differ from the design artefacts are marked
   - `npm run test:coverage` (v8) fails below 80% for lines, branches, functions or statements, matching the back end's gate; `src/main.tsx` (only mounts the app) is excluded.
   - A top-level `ErrorBoundary` (US10) shows a self-contained error page with a full-page link back to the change requests, logs details only to the console, and sets the page title.
   - The CI job name is unchanged, because it is a required status check in branch protection.
+
+## D49. Refactor: behaviour on the domain objects, shared React components
+
+- **Context:** After Phase 7 the owner asked for cleaner code: fewer explanatory comments, better use of object orientation in Python and reusable React components. Behaviour is unchanged; every test suite passes before and after.
+- **Decision (back end):**
+  - The domain objects carry their own behaviour: `ChangeRequest.current_status`, `is_raised_by()` and `move_to()`; `ChangeStatus.label`; `ReviewDecision.outcome` and `audit_action` (replacing two lookup tables in the review service).
+  - `ChangeRequestPolicy` (`app/services/access.py`) holds every "who may see or act on a request" rule in one class: list scope, view, ownership, and the actions offered to the UI. Both services previously repeated parts of it.
+  - `AuditService.record_change()` replaces the private helpers each service had for auditing a change request; `Page.map()` replaces hand-built pages.
+  - `ActivatableMixin` gives `Product` and `StandardChange` the soft-delete column. Each model declares its editable fields and audit actions, so `CatalogueService` edits either one through a `CatalogueItem` protocol instead of passing lambdas and tuples of actions.
+  - Docstrings keep only what the code cannot say (a business rule, a security reason, a database quirk). `Args:`/`Raises:` blocks, section dividers and docstrings that restated the name were removed (about 590 lines).
+- **Decision (front end):** `DataTable` (column definitions, selection, 1-based paging), `PageHeader`, `QueryStatus`, `EmptyState` and the `positiveInt`/`pluralise` helpers replace markup copied across five pages. File header comments were removed, except three that record a decision.
+- **Alternatives:** A `Workflow` class of static methods (no better than the module of functions); moving workflow checks into the model (would make models raise HTTP-flavoured conflict errors).
+- **Consequences:** A new list page is a column definition plus `DataTable`, and it inherits the WCAG 1.4.10 scrolling and labelled-table behaviour. New unit tests cover the policy and the shared components.

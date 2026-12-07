@@ -1,6 +1,3 @@
-// Search and filters for the change request list (US8): free text on
-// reference and title, plus status, product and planned-date range, combined
-// with AND. The filters live in the URL; this form edits a copy of them.
 import Button from "@mui/material/Button";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";

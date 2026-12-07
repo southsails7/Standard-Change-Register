@@ -68,14 +68,7 @@ class SeedService:
         self._passwords = passwords
 
     def run(self) -> bool:
-        """Seed the database if it has no users.
-
-        Returns:
-            True if data was inserted, False if the database was not empty.
-
-        Raises:
-            RuntimeError: a demo password environment variable is missing.
-        """
+        """Seed the database if it has no users."""
         if self._repos.users.count() > 0:
             logger.info("Seed skipped: the database already contains data")
             return False
@@ -98,9 +91,7 @@ class SeedService:
         )
         return True
 
-    # --- steps -------------------------------------------------------------
     def _check_passwords(self) -> None:
-        """Fail early, naming every missing demo password variable."""
         missing = [
             user.password_setting
             for user in data.USERS
@@ -112,7 +103,6 @@ class SeedService:
             )
 
     def _seed_users(self) -> dict[str, User]:
-        """Create the demo accounts with hashed passwords."""
         created_at = self._days_ago(CATALOGUE_CREATED_DAYS_AGO + 1)
         users: dict[str, User] = {}
         for item in data.USERS:
@@ -132,7 +122,6 @@ class SeedService:
     def _seed_products(
         self, users: dict[str, User], admin_id: int
     ) -> dict[str, Product]:
-        """Create the products and their PRODUCT_CREATED audit rows."""
         at = self._days_ago(CATALOGUE_CREATED_DAYS_AGO)
         products: dict[str, Product] = {}
         for item in data.PRODUCTS:
@@ -154,7 +143,6 @@ class SeedService:
         return products
 
     def _seed_standard_changes(self, admin_id: int) -> dict[str, StandardChange]:
-        """Create the catalogue (SC-001 ...), deactivating retired entries."""
         at = self._days_ago(CATALOGUE_CREATED_DAYS_AGO)
         catalogue: dict[str, StandardChange] = {}
         for number, item in enumerate(data.STANDARD_CHANGES, start=1):
@@ -241,7 +229,6 @@ class SeedService:
         assessment: RiskAssessment,
         at: datetime,
     ) -> None:
-        """Audit the submit and the classifier's outcome (as the app does)."""
         code = assessment.standard_change_code
         self._record(
             AuditAction.CR_SUBMITTED,
@@ -270,7 +257,6 @@ class SeedService:
     def _seed_review(
         self, change: ChangeRequest, review: data.SeedReview, users: dict[str, User]
     ) -> None:
-        """Create the review row and its CR_APPROVED / CR_REJECTED audit row."""
         decided_at = self._days_ago(review.days_ago)
         reviewer_id = users[review.reviewer].id
         self._repos.reviews.add(
@@ -291,7 +277,6 @@ class SeedService:
         self._record(action, reviewer_id, change, decided_at, details)
 
     def _seed_login_history(self, users: dict[str, User]) -> None:
-        """A few sign-in events so the audit log shows every kind of entry."""
         at = self._days_ago(1)
         engineer = users["engineer"].id
         self._audit.record(
@@ -304,7 +289,6 @@ class SeedService:
             AuditAction.LOGIN_SUCCESS, engineer, at=at + timedelta(minutes=1)
         )
 
-    # --- helpers -----------------------------------------------------------
     def _record(
         self,
         action: AuditAction,
@@ -324,5 +308,4 @@ class SeedService:
         )
 
     def _days_ago(self, days: int) -> datetime:
-        """A timestamp ``days`` before now (whole seconds, for tidy display)."""
         return self._clock.now().replace(microsecond=0) - timedelta(days=days)

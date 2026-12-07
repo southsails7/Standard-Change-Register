@@ -1,17 +1,7 @@
-// Admin: the audit log (US9). Read-only, newest first, filterable by text,
-// action and UK date range (kept in the URL), with a CSV download of the
-// matching entries.
 import Button from "@mui/material/Button";
 import Link from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
-import TableHead from "@mui/material/TableHead";
-import TablePagination from "@mui/material/TablePagination";
-import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -26,18 +16,16 @@ import {
   type AuditEntry,
   type AuditFilters,
 } from "../api/audit";
+import { DataTable, type Column } from "../components/DataTable";
+import { PageHeader } from "../components/PageHeader";
 import { PageLayout } from "../components/PageLayout";
-import { LoadError, Loading } from "../components/QueryState";
+import { QueryStatus } from "../components/QueryState";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { formatDateTime } from "../utils/dates";
+import { pluralise, positiveInt } from "../utils/numbers";
 
 const PAGE_SIZES = [25, 50, 100];
 const RANGE_MESSAGE = "To must be the same as or after from";
-
-function positiveInt(value: string | null, fallback: number): number {
-  const number = Number(value);
-  return Number.isInteger(number) && number > 0 ? number : fallback;
-}
 
 function filtersFrom(params: URLSearchParams): AuditFilters {
   return {
@@ -165,11 +153,31 @@ function AuditFilterBar({
   );
 }
 
+const COLUMNS: Column<AuditEntry>[] = [
+  { header: "Time", render: (entry) => formatDateTime(entry.created_at), nowrap: true },
+  { header: "User", render: (entry) => entry.user.name },
+  { header: "Action", render: (entry) => entry.action, sx: { fontFamily: "monospace" } },
+  {
+    header: "Change request",
+    render: (entry) =>
+      entry.change_request ? (
+        <Link component={RouterLink} to={`/requests/${entry.change_request.id}`}>
+          {entry.change_request.reference}
+        </Link>
+      ) : null,
+  },
+  {
+    header: "Details",
+    render: (entry) => describe(entry.details),
+    sx: { wordBreak: "break-word" },
+  },
+];
+
 export function AuditLogPage() {
   useDocumentTitle("Audit log");
   const [params, setParams] = useSearchParams();
-  const page = positiveInt(params.get("page"), 1);
-  const pageSize = positiveInt(params.get("page_size"), 25);
+  const page = positiveInt(params.get("page")) ?? 1;
+  const pageSize = positiveInt(params.get("page_size")) ?? 25;
   const filters = filtersFrom(params);
   const { data, isPending, error } = useQuery({
     queryKey: ["audit", page, pageSize, filters],
@@ -180,92 +188,41 @@ export function AuditLogPage() {
   return (
     <PageLayout maxWidth="lg">
       <Stack spacing={3}>
-        <Stack
-          direction={{ xs: "column", sm: "row" }}
-          spacing={2}
-          sx={{ justifyContent: "space-between", alignItems: { sm: "center" } }}
-        >
-          <div>
-            <Typography variant="h4" component="h1" gutterBottom>
-              Audit log
-            </Typography>
-            <Typography>
-              Every action in the register, newest first. Entries cannot be changed or
-              deleted.
-            </Typography>
-          </div>
-          <Button variant="outlined" href={auditExportUrl(filters)} download>
-            Download CSV
-          </Button>
-        </Stack>
+        <PageHeader
+          title="Audit log"
+          intro="Every action in the register, newest first. Entries cannot be changed or deleted."
+          action={
+            <Button variant="outlined" href={auditExportUrl(filters)} download>
+              Download CSV
+            </Button>
+          }
+        />
         <AuditFilterBar
           key={params.toString()}
           filters={filters}
           onApply={(next) => setParams(toParams(next, 1, pageSize))}
         />
-        {isPending ? <Loading /> : null}
-        {error ? <LoadError error={error} /> : null}
+        <QueryStatus isPending={isPending} error={error} />
         {data ? (
           <Typography role="status">
-            {data.total === 1 ? "1 entry" : `${data.total} entries`}
+            {pluralise(data.total, "entry", "entries")}
           </Typography>
         ) : null}
         {data && data.total > 0 ? (
-          <Paper>
-            <TableContainer>
-              <Table aria-label="Audit log entries, newest first">
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Time</TableCell>
-                    <TableCell>User</TableCell>
-                    <TableCell>Action</TableCell>
-                    <TableCell>Change request</TableCell>
-                    <TableCell>Details</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {data.items.map((entry) => (
-                    <TableRow key={entry.id}>
-                      <TableCell sx={{ whiteSpace: "nowrap" }}>
-                        {formatDateTime(entry.created_at)}
-                      </TableCell>
-                      <TableCell>{entry.user.name}</TableCell>
-                      <TableCell sx={{ fontFamily: "monospace" }}>
-                        {entry.action}
-                      </TableCell>
-                      <TableCell>
-                        {entry.change_request ? (
-                          <Link
-                            component={RouterLink}
-                            to={`/requests/${entry.change_request.id}`}
-                          >
-                            {entry.change_request.reference}
-                          </Link>
-                        ) : null}
-                      </TableCell>
-                      <TableCell sx={{ wordBreak: "break-word" }}>
-                        {describe(entry.details)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-            <TablePagination
-              component="div"
-              count={data.total}
-              page={data.page - 1}
-              rowsPerPage={data.page_size}
-              rowsPerPageOptions={PAGE_SIZES}
-              onPageChange={(_, zeroBased) =>
-                setParams(toParams(filters, zeroBased + 1, pageSize))
-              }
-              onRowsPerPageChange={(event) =>
-                setParams(toParams(filters, 1, Number(event.target.value)))
-              }
-              labelRowsPerPage="Rows per page"
-            />
-          </Paper>
+          <DataTable
+            label="Audit log entries, newest first"
+            columns={COLUMNS}
+            rows={data.items}
+            rowKey={(entry) => entry.id}
+            paging={{
+              total: data.total,
+              page: data.page,
+              pageSize: data.page_size,
+              pageSizes: PAGE_SIZES,
+              onPageChange: (next) => setParams(toParams(filters, next, pageSize)),
+              onPageSizeChange: (size) => setParams(toParams(filters, 1, size)),
+            }}
+          />
         ) : null}
       </Stack>
     </PageLayout>

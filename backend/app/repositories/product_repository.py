@@ -11,41 +11,25 @@ from app.repositories.base import SqlAlchemyRepository
 
 
 class ProductRepository(Protocol):
-    """Interface for products data access."""
+    def get(self, entity_id: int) -> Product | None: ...
 
-    def get(self, entity_id: int) -> Product | None:
-        """Return the product with this ID, or None."""
-        ...
+    def add(self, entity: Product) -> Product: ...
 
-    def add(self, entity: Product) -> Product:
-        """Stage a new product."""
-        ...
+    def list_active(self) -> list[Product]: ...
 
-    def list_active(self) -> list[Product]:
-        """Return active products in name order (for dropdowns)."""
-        ...
+    def list_all(self) -> list[Product]: ...
 
-    def list_all(self) -> list[Product]:
-        """Return every product, active or not, in name order (admin)."""
-        ...
-
-    def get_by_name(self, name: str) -> Product | None:
-        """Return the product with this name, ignoring case, or None."""
-        ...
+    def get_by_name(self, name: str) -> Product | None: ...
 
 
 class SqlAlchemyProductRepository(SqlAlchemyRepository[Product]):
-    """``ProductRepository`` backed by SQLAlchemy."""
-
     model = Product
 
     def list_active(self) -> list[Product]:
-        """Active products, A to Z."""
         statement = select(Product).where(Product.is_active).order_by(Product.name)
         return list(self._session.scalars(statement))
 
     def list_all(self) -> list[Product]:
-        """Every product, A to Z."""
         return list(self._session.scalars(select(Product).order_by(Product.name)))
 
     def get_by_name(self, name: str) -> Product | None:

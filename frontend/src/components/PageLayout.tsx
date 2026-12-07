@@ -1,7 +1,3 @@
-// Page frame (wireframes 2-5): skip link, app bar (app name, dark mode switch,
-// role chip, initials, Sign out), a left navigation drawer for signed-in users,
-// the <main> landmark and a footer with the accessibility statement link.
-// On small screens the drawer collapses behind a Menu button.
 import AppBar from "@mui/material/AppBar";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";

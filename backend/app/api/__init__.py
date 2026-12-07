@@ -11,7 +11,6 @@ from app.api.dashboard import dashboard_bp
 from app.api.health import health_bp
 from app.api.reviews import reviews_bp
 
-#: Every API blueprint, registered under ``/api`` by ``register_api``.
 API_BLUEPRINTS: tuple[Blueprint, ...] = (
     health_bp,
     auth_bp,
@@ -25,7 +24,6 @@ API_BLUEPRINTS: tuple[Blueprint, ...] = (
 
 
 def register_api(app: Flask) -> None:
-    """Register every API blueprint under the ``/api`` prefix."""
     for blueprint in API_BLUEPRINTS:
         app.register_blueprint(
             blueprint, url_prefix=f"/api{blueprint.url_prefix or ''}"

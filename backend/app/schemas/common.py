@@ -21,7 +21,6 @@ class PageQuery(RequestSchema):
     page_size: int = Field(default=20, ge=1, le=MAX_PAGE_SIZE, title="Page size")
 
     def to_page_request(self) -> PageRequest:
-        """Convert to the type repositories understand."""
         return PageRequest(page=self.page, page_size=self.page_size)
 
 
@@ -56,8 +55,6 @@ class UserSummary(ResponseSchema):
 
 
 class ProductSummary(ResponseSchema):
-    """A product's ID and name."""
-
     id: int
     name: str
 

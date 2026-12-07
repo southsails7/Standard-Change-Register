@@ -10,6 +10,21 @@ each design choice are in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## [Unreleased]
 
+## [0.0.8] - 2026-12-07
+
+### Changed
+
+- **Refactor, no change in behaviour** (D49):
+  - back end: change requests, statuses and review decisions carry their own
+    behaviour; access rules live in one `ChangeRequestPolicy` class; one
+    audit helper for change requests; products and catalogue entries share
+    an `ActivatableMixin` and are edited through one interface;
+  - front end: shared `DataTable`, `PageHeader`, `QueryStatus` and
+    `EmptyState` components and number helpers replace markup copied across
+    five pages;
+  - comments and docstrings trimmed to the reasons the code cannot show.
+- New unit tests for the access policy and the shared components.
+
 ## [0.0.7] - 2026-12-07
 
 ### Phase 7: end-to-end and accessibility tests, coverage and documentation
@@ -283,7 +298,8 @@ See [milestone 1](milestones/01-repo-scaffold-ci-skeleton-hello-world.md).
   - CD: pushes the image to GHCR, deploys to Render and runs a smoke test.
 - Pre-commit hooks for black, flake8, ESLint, Prettier and `tsc`.
 
-[Unreleased]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.7...HEAD
+[Unreleased]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.8...HEAD
+[0.0.8]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.7...0.0.8
 [0.0.7]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.6...0.0.7
 [0.0.6]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.5...0.0.6
 [0.0.5]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.4...0.0.5

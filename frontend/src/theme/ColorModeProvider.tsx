@@ -1,4 +1,3 @@
-// Provides the light or dark theme and the switch between them.
 import CssBaseline from "@mui/material/CssBaseline";
 import { ThemeProvider } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";

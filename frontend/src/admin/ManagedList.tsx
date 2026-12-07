@@ -1,7 +1,3 @@
-// Shared admin screen for products and the standard change catalogue (US7):
-// a table of every item with Edit and Deactivate/Reactivate, and a dialog
-// form to add or edit one. Deactivating is a soft delete (rule 8), so it can
-// be undone and needs no confirmation step.
 import { zodResolver } from "@hookform/resolvers/zod";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
@@ -10,17 +6,9 @@ import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
-import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import { useTheme } from "@mui/material/styles";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
-import Typography from "@mui/material/Typography";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -28,10 +16,12 @@ import { useLocation, useNavigate } from "react-router";
 
 import { ApiError } from "../api/client";
 import { statusStyle } from "../changeRequests/statuses";
+import { DataTable, type Column } from "../components/DataTable";
 import { ErrorSummary, type FieldProblem } from "../components/ErrorSummary";
 import type { NoticeState } from "../components/NavigationNotice";
+import { PageHeader } from "../components/PageHeader";
 import { PageLayout } from "../components/PageLayout";
-import { LoadError, Loading } from "../components/QueryState";
+import { QueryStatus } from "../components/QueryState";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import {
   emptyValues,
@@ -45,11 +35,6 @@ import {
 export interface ManagedItem {
   id: number;
   is_active: boolean;
-}
-
-export interface Column<T> {
-  header: string;
-  render: (item: T) => React.ReactNode;
 }
 
 export interface ManagedListConfig<T extends ManagedItem> {
@@ -245,84 +230,65 @@ export function ManagedList<T extends ManagedItem>({
     onError: (failure) => setToggleError(failure.message),
   });
 
+  const manageColumns: Column<T>[] = [
+    { header: "Status", render: (item) => <ActiveChip active={item.is_active} /> },
+    {
+      header: "Actions",
+      nowrap: true,
+      render: (item) => {
+        const name = config.nameOf(item);
+        const verb = item.is_active ? "Deactivate" : "Reactivate";
+        return (
+          <Stack direction="row" spacing={1}>
+            <Button
+              size="small"
+              variant="outlined"
+              aria-label={`Edit ${name}`}
+              onClick={() => setEditing({ mode: "edit", item })}
+            >
+              Edit
+            </Button>
+            <Button
+              size="small"
+              variant="outlined"
+              color={item.is_active ? "error" : "primary"}
+              aria-label={`${verb} ${name}`}
+              disabled={toggle.isPending}
+              onClick={() => toggle.mutate(item)}
+            >
+              {verb}
+            </Button>
+          </Stack>
+        );
+      },
+    },
+  ];
+
   return (
     <PageLayout maxWidth="lg">
       <Stack spacing={3}>
-        <Stack
-          direction={{ xs: "column", sm: "row" }}
-          spacing={2}
-          sx={{ justifyContent: "space-between", alignItems: { sm: "center" } }}
-        >
-          <div>
-            <Typography variant="h4" component="h1" gutterBottom>
-              {config.title}
-            </Typography>
-            <Typography>{config.intro}</Typography>
-          </div>
-          <Button variant="contained" onClick={() => setEditing({ mode: "add" })}>
-            Add a {config.noun}
-          </Button>
-        </Stack>
+        <PageHeader
+          title={config.title}
+          intro={config.intro}
+          action={
+            <Button variant="contained" onClick={() => setEditing({ mode: "add" })}>
+              Add a {config.noun}
+            </Button>
+          }
+        />
         {toggleError ? (
           <Alert severity="error" role="alert">
             {toggleError}
           </Alert>
         ) : null}
-        {isPending ? <Loading /> : null}
-        {error ? <LoadError error={error} /> : null}
+        <QueryStatus isPending={isPending} error={error} />
         {data ? (
-          <Paper>
-            <TableContainer>
-              <Table aria-label={config.title}>
-                <TableHead>
-                  <TableRow>
-                    {config.columns.map((column) => (
-                      <TableCell key={column.header}>{column.header}</TableCell>
-                    ))}
-                    <TableCell>Status</TableCell>
-                    <TableCell>Actions</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {data.map((item) => {
-                    const name = config.nameOf(item);
-                    return (
-                      <TableRow key={item.id}>
-                        {config.columns.map((column) => (
-                          <TableCell key={column.header}>{column.render(item)}</TableCell>
-                        ))}
-                        <TableCell>
-                          <ActiveChip active={item.is_active} />
-                        </TableCell>
-                        <TableCell sx={{ whiteSpace: "nowrap" }}>
-                          <Stack direction="row" spacing={1}>
-                            <Button
-                              size="small"
-                              variant="outlined"
-                              aria-label={`Edit ${name}`}
-                              onClick={() => setEditing({ mode: "edit", item })}
-                            >
-                              Edit
-                            </Button>
-                            <Button
-                              size="small"
-                              variant="outlined"
-                              color={item.is_active ? "error" : "primary"}
-                              aria-label={`${item.is_active ? "Deactivate" : "Reactivate"} ${name}`}
-                              disabled={toggle.isPending}
-                              onClick={() => toggle.mutate(item)}
-                            >
-                              {item.is_active ? "Deactivate" : "Reactivate"}
-                            </Button>
-                          </Stack>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </Paper>
+          <DataTable
+            label={config.title}
+            columns={[...config.columns, ...manageColumns]}
+            rows={data}
+            rowKey={(item) => item.id}
+          />
         ) : null}
       </Stack>
       {editing ? (

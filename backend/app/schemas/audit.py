@@ -36,7 +36,6 @@ class AuditFilterQuery(RequestSchema):
         return value
 
     def to_search(self) -> AuditSearch:
-        """Convert to the type the service understands."""
         return AuditSearch(
             q=self.q or None,
             action=self.action,

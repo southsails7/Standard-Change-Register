@@ -1,5 +1,3 @@
-// GOV.UK-style error summary: lists every problem at the top of a form, with
-// links that move focus to the field (WCAG 3.3.1 Error Identification).
 import Alert from "@mui/material/Alert";
 import AlertTitle from "@mui/material/AlertTitle";
 import Link from "@mui/material/Link";

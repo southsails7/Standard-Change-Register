@@ -1,6 +1,3 @@
-// Custom MUI themes, light and dark. Every colour pair used for text meets
-// WCAG 2.2 AA (4.5:1) and every control boundary meets 3:1 (1.4.11); the
-// pairs are verified in tests/theme.test.ts. See D10 and D41.
 import { createTheme, type PaletteMode, type Theme } from "@mui/material/styles";
 
 /** The colours each mode uses, kept in one place so tests can check them. */

@@ -1,4 +1,3 @@
-// Active products and standard changes, for the "Raise a change" form.
 import { apiGet } from "./client";
 
 export interface Product {

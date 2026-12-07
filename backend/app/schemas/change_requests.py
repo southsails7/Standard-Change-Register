@@ -1,9 +1,5 @@
-"""Schemas for change request endpoints (US2, US3, US4).
-
-Shape and length rules live here. Rules that need the database or the clock
-(the product is active, the planned date is not in the past) are checked by
-``ChangeRequestService`` and reported in the same 422 format.
-"""
+"""Change request schemas. Rules needing the database or clock are in
+``ChangeRequestService``."""
 
 from __future__ import annotations
 
@@ -86,7 +82,6 @@ class ChangeRequestQuery(PageQuery):
         return value
 
     def to_filters(self) -> ChangeRequestFilters:
-        """Convert to the type the repository understands."""
         return ChangeRequestFilters(
             q=self.q or None,
             status=self.status,

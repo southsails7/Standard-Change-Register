@@ -1,5 +1,3 @@
-// The save flow shared by "Raise a change" and "Edit": save the request, then
-// (for Submit) submit it, then open its page with a confirmation (US10).
 import { useState } from "react";
 import { useNavigate } from "react-router";
 

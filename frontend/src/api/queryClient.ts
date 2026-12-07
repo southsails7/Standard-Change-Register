@@ -1,4 +1,3 @@
-// TanStack Query client with app-wide behaviour.
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 
 import { CURRENT_USER_KEY } from "../auth/useAuth";

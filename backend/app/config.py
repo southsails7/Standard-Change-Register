@@ -1,9 +1,5 @@
-"""Application configuration.
-
-Settings are read from environment variables. Safe local defaults (for example a
-fixed development ``SECRET_KEY``) are only used when ``FLASK_ENV=development``
-or when running the test suite; production refuses to start without them.
-"""
+"""Configuration from environment variables. Local defaults apply only in
+development and tests; production refuses to start without real values."""
 
 from __future__ import annotations
 
@@ -11,14 +7,11 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
-#: Folder that contains the ``app`` package (``backend/`` locally, ``/app`` in Docker).
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-#: Default location of the built React app when running from a source checkout.
 DEFAULT_STATIC_DIR = BASE_DIR.parent / "frontend" / "dist"
 
 
-#: Environment variables holding the demo accounts' passwords.
 DEMO_PASSWORD_SETTINGS = (
     "DEMO_ENGINEER_PASSWORD",
     "DEMO_REVIEWER_PASSWORD",
@@ -28,13 +21,10 @@ DEMO_PASSWORD_SETTINGS = (
 
 
 def _sqlite_url(path: Path) -> str:
-    """Return a SQLAlchemy URL for a SQLite file at ``path``."""
     return f"sqlite:///{path.as_posix()}"
 
 
 class BaseConfig:
-    """Settings shared by every environment."""
-
     ENV_NAME = "base"
     TESTING = False
 
@@ -45,7 +35,6 @@ class BaseConfig:
     STATIC_DIR = Path(os.environ.get("STATIC_DIR", DEFAULT_STATIC_DIR))
     APP_VERSION = os.environ.get("APP_VERSION", "dev")
 
-    # Logging (see app/logging_config.py).
     LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO")
     LOG_DIR = Path(os.environ.get("LOG_DIR", BASE_DIR / "logs"))
     LOG_TO_FILE = True
@@ -128,10 +117,6 @@ _CONFIGS: dict[str, type[BaseConfig]] = {
 
 
 def get_config(env_name: str | None = None) -> type[BaseConfig]:
-    """Return the config class for ``env_name`` (defaults to ``FLASK_ENV``).
-
-    An unknown or missing name falls back to production, so a forgotten variable
-    fails safe rather than silently enabling development defaults.
-    """
+    """An unknown or missing name means production, so it fails safe."""
     name = (env_name or os.environ.get("FLASK_ENV") or "production").lower()
     return _CONFIGS.get(name, ProductionConfig)

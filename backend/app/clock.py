@@ -11,26 +11,16 @@ LONDON = ZoneInfo("Europe/London")
 
 
 class Clock(Protocol):
-    """Interface for anything that can tell the time."""
+    def now(self) -> datetime: ...
 
-    def now(self) -> datetime:
-        """Return the current time as a timezone-aware UTC datetime."""
-        ...
-
-    def today(self) -> date:
-        """Return today's date in Europe/London."""
-        ...
+    def today(self) -> date: ...
 
 
 class SystemClock:
-    """The real clock."""
-
     def now(self) -> datetime:
-        """Return the current UTC time."""
         return datetime.now(timezone.utc)
 
     def today(self) -> date:
-        """Return today's date in Europe/London."""
         return self.now().astimezone(LONDON).date()
 
 

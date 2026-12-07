@@ -1,9 +1,4 @@
-"""Viewing and exporting the audit log (US9; CSV export is a Could).
-
-Reading goes through ``AuditLogReader`` and writing through ``AuditService``,
-so this service can record that an export happened but can never change an
-existing row (the database triggers would refuse that anyway).
-"""
+"""Viewing and exporting the audit log (US9)."""
 
 from __future__ import annotations
 
@@ -50,8 +45,6 @@ class CsvExport:
 
 
 class AuditLogService:
-    """Searches the audit log and exports it as CSV."""
-
     def __init__(
         self,
         reader: AuditLogReader,
@@ -107,12 +100,10 @@ class AuditLogService:
 
 
 def _start_of_uk_day(day: date) -> datetime:
-    """Midnight in London on ``day``, as a UTC instant (handles BST)."""
     return datetime.combine(day, time.min, tzinfo=LONDON).astimezone(timezone.utc)
 
 
 def _csv_row(entry: AuditLog) -> list[str]:
-    """One CSV row for an audit entry."""
     return [
         entry.created_at.astimezone(timezone.utc).isoformat(),
         entry.user.name,
@@ -123,12 +114,10 @@ def _csv_row(entry: AuditLog) -> list[str]:
 
 
 def _safe_cell(value: str) -> str:
-    """Neutralise values a spreadsheet would treat as formulas."""
     return f"'{value}" if value.startswith(FORMULA_STARTS) else value
 
 
 def _describe(search: AuditSearch) -> dict[str, str]:
-    """The filters used, for the export's own audit row."""
     described = {
         "q": search.q,
         "action": search.action.value if search.action else None,

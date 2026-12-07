@@ -1,9 +1,5 @@
-"""Logging configuration: the one place where log handlers are set up.
-
-Every record goes to stdout (Render collects it) and, outside tests, to a
-rotating file at ``logs/app.log`` (5 MB, 3 backups). Each line includes the
-timestamp, level, logger name, request ID and user ID.
-"""
+"""Logs go to stdout and, outside tests, to a rotating ``logs/app.log``
+(5 MB, 3 backups). Each line includes the request ID and user ID."""
 
 from __future__ import annotations
 
@@ -27,14 +23,10 @@ UNKNOWN = "-"
 
 
 class RequestContextFilter(logging.Filter):
-    """Add ``request_id`` and ``user_id`` to every log record.
-
-    The values are read from ``flask.g``, where the request middleware stores
-    them. Outside a request both are shown as ``-``.
-    """
+    """Adds ``request_id`` and ``user_id`` from ``flask.g`` (``-`` outside a
+    request)."""
 
     def filter(self, record: logging.LogRecord) -> bool:
-        """Attach the context fields and always keep the record."""
         if has_request_context():
             record.request_id = g.get("request_id", UNKNOWN)
             record.user_id = g.get("user_id", UNKNOWN)
@@ -45,11 +37,8 @@ class RequestContextFilter(logging.Filter):
 
 
 def configure_logging(app: Flask) -> None:
-    """Attach stdout and (optionally) rotating file handlers to the root logger.
-
-    Handlers are replaced rather than added, so calling ``create_app`` several
-    times (as the tests do) never produces duplicate log lines.
-    """
+    """Handlers are replaced, not added, so repeated ``create_app`` calls
+    never duplicate log lines."""
     formatter = logging.Formatter(LOG_FORMAT)
     context_filter = RequestContextFilter()
     handlers: list[logging.Handler] = [logging.StreamHandler(sys.stdout)]
@@ -71,7 +60,6 @@ def configure_logging(app: Flask) -> None:
 
 
 def _build_file_handler(log_dir: Path) -> RotatingFileHandler:
-    """Create the rotating file handler, making the log folder if needed."""
     log_dir.mkdir(parents=True, exist_ok=True)
     return RotatingFileHandler(
         log_dir / LOG_FILE_NAME,

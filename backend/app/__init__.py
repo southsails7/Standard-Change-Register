@@ -24,16 +24,6 @@ def create_app(
     config: type[BaseConfig] | None = None,
     overrides: dict[str, Any] | None = None,
 ) -> Flask:
-    """Create and configure a Flask application.
-
-    Args:
-        config: Config class to use. Defaults to the one selected by
-            ``FLASK_ENV`` (production if unset).
-        overrides: Individual settings to replace, mainly for tests.
-
-    Returns:
-        A ready-to-serve Flask app.
-    """
     config_class = config or get_config()
     config_class.validate()
 

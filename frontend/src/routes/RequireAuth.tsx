@@ -1,4 +1,3 @@
-// Route guard: only signed-in users (optionally with given roles) may pass.
 import Alert from "@mui/material/Alert";
 import CircularProgress from "@mui/material/CircularProgress";
 import Stack from "@mui/material/Stack";

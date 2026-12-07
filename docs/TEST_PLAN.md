@@ -9,9 +9,9 @@ section and on every CI run's summary page.
 
 | Level | Tool | Where | Runs against | CI gate |
 |---|---|---|---|---|
-| Unit | pytest | `backend/tests/unit/` (228 tests) | Services, schemas, classifier and workflow, with in-memory fake repositories (no database, no Flask) | Must pass; combined back-end coverage ≥ 80% |
+| Unit | pytest | `backend/tests/unit/` (247 tests) | Services, access policy, schemas, classifier and workflow, with in-memory fake repositories (no database, no Flask) | Must pass; combined back-end coverage ≥ 80% |
 | Integration | pytest + Flask test client | `backend/tests/integration/` (186 tests) | Every endpoint through the real stack and a temporary SQLite database, including the audit triggers | Must pass; included in the coverage gate |
-| Front-end component | Vitest + React Testing Library | `frontend/tests/` (146 tests) | Pages, forms, route guards and theme, with the API mocked at `fetch` | Must pass; lines, branches, functions and statements ≥ 80% |
+| Front-end component | Vitest + React Testing Library | `frontend/tests/` (158 tests) | Pages, shared components, forms, route guards and theme, with the API mocked at `fetch` | Must pass; lines, branches, functions and statements ≥ 80% |
 | End to end | Playwright | `e2e/tests/workflows.spec.mjs` (10 tests) | The built Docker image in production mode, in Chromium | Must pass |
 | Accessibility | Playwright + axe-core | `e2e/tests/accessibility.spec.mjs` (16 tests) | Every route, as each role, in light and dark mode, at 1280 px and 320 px, plus error and dialog states; tags `wcag2a`–`wcag22aa` | Any violation, or the page scrolling sideways at 320 px, fails CI |
 | Keyboard | Playwright | `e2e/tests/keyboard.spec.mjs` (3 tests) | Raising a change with the keyboard only; the skip link; the 320 px menu | Must pass |
@@ -38,6 +38,7 @@ Test files are relative to `backend/tests/`, `frontend/tests/` or `e2e/tests/`.
 | `integration/test_filters_and_dashboard_api.py` › counts | US4 | Engineers count only their own requests; reviewers and admins count all |
 | `MyRequestsPage.test.tsx`, `DashboardFilters.test.tsx`, `statuses.test.tsx` | US4 | Paged list, newest first; four status cards link to filtered lists; every chip has a text label and meets contrast in light and dark mode |
 | `unit/test_review_service.py` › queue, `integration/test_reviews_api.py` › queue | US5 | Only `pending_review`, oldest first, with days waiting in UK dates; your own requests marked `can_review: false`; reviewers only (403 otherwise) |
+| `unit/test_access.py` | US4, US6 | Engineers are scoped to their own requests; only the owner may change a request; the actions offered follow the workflow; a reviewer is never offered their own request to review |
 | `unit/test_review_service.py` › decisions, `integration/test_reviews_api.py` | US6 | Rejecting needs a 10–1000 character comment (422); reviewing your own request is 403 and writes `REVIEW_BLOCKED`; only pending requests can be decided (409); two simultaneous decisions: one wins, one gets 409 |
 | `ReviewQueuePage.test.tsx` | US6 | Decision panel requires a choice and a comment to reject; explains why your own request cannot be reviewed; shows the server's 409 message |
 | `workflows.spec.mjs` › US5, US6 | US5, US6 | In the browser: a reviewer is blocked from rejecting without a comment, rejects with one, and the engineer sees the comment; a reviewer cannot review their own request |
@@ -58,7 +59,7 @@ Supporting tests that are not tied to one story include `test_config.py`
 (production refuses insecure defaults), `test_logging_config.py` (request IDs and log
 rotation), `test_no_secrets_in_logs.py` (no password, CSRF token or session
 cookie appears in any log record, at DEBUG level), `test_seed*.py` (seed data and its audit trail),
-`test_health*.py` and `client.test.ts` (CSRF handling).
+`test_health*.py`, `client.test.ts` (CSRF handling) and `sharedComponents.test.tsx` (the shared table, page header, loading and error states, and number helpers).
 
 ## Running the tests
 

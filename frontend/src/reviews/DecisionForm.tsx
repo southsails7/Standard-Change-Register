@@ -1,6 +1,3 @@
-// The reviewer's decision panel (wireframe 4): Approve or Reject, with a
-// comment that is required to reject (US6, rule 6). The server re-checks
-// everything and its field errors are shown against the same inputs.
 import { zodResolver } from "@hookform/resolvers/zod";
 import Button from "@mui/material/Button";
 import FormControl from "@mui/material/FormControl";

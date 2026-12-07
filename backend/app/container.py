@@ -1,10 +1,5 @@
-"""Composition root: builds every service with its dependencies.
-
-This is the only place that knows which concrete repository each service gets.
-Services depend on ``Protocol`` interfaces, so tests can build them with
-in-memory fakes instead (dependency inversion). Later phases add their
-services to ``Services`` and ``build_services``.
-"""
+"""Composition root: the only place that picks concrete repositories.
+Services depend on protocols, so tests can pass in-memory fakes."""
 
 from __future__ import annotations
 
@@ -49,8 +44,6 @@ _EXTENSION_KEY = "services"
 
 @dataclass(frozen=True)
 class Services:
-    """All application services, created once per app."""
-
     health: HealthService
     audit: AuditService
     audit_log: AuditLogService
@@ -73,8 +66,7 @@ def build_services(app: Flask, database: Database) -> Services:
     change_requests = SqlAlchemyChangeRequestRepository(sessions)
     reviews = SqlAlchemyReviewRepository(sessions)
     audit = AuditService(SqlAlchemyAuditRepository(sessions), clock)
-    # The risk rule is chosen here; services only know the RiskClassifier
-    # protocol (strategy pattern, open/closed).
+    # Swap the risk rule here; services only know the RiskClassifier protocol.
     classifier = StandardChangeMatchClassifier(standard_changes)
 
     return Services(

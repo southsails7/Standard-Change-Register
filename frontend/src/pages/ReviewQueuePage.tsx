@@ -1,17 +1,7 @@
-// Review queue (wireframe 4, US5 and US6): pending requests oldest first, and
-// a decision panel for the one selected. The selection is kept in the URL
-// (?id=) so the Review button on a request's page can open it directly.
 import Alert from "@mui/material/Alert";
 import Link from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
-import TableHead from "@mui/material/TableHead";
-import TablePagination from "@mui/material/TablePagination";
-import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import { Link as RouterLink, useNavigate, useSearchParams } from "react-router";
@@ -20,9 +10,11 @@ import { ApiError } from "../api/client";
 import type { QueueItem } from "../api/reviews";
 import { ChangeSummary } from "../changeRequests/ChangeSummary";
 import { useChangeRequest } from "../changeRequests/hooks";
+import { DataTable, type Column } from "../components/DataTable";
 import type { NoticeState } from "../components/NavigationNotice";
+import { PageHeader } from "../components/PageHeader";
 import { PageLayout } from "../components/PageLayout";
-import { LoadError, Loading } from "../components/QueryState";
+import { EmptyState, QueryStatus } from "../components/QueryState";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import {
   decidedMessage,
@@ -32,77 +24,52 @@ import {
 import { DecisionForm } from "../reviews/DecisionForm";
 import { useDecideChangeRequest, useReviewQueue } from "../reviews/hooks";
 import { formatDate } from "../utils/dates";
+import { pluralise, positiveInt } from "../utils/numbers";
 
 const PAGE_SIZE = 20;
 
 function daysLabel(days: number): string {
-  if (days === 0) return "Today";
-  return days === 1 ? "1 day" : `${days} days`;
+  return days === 0 ? "Today" : pluralise(days, "day");
 }
 
-/** Positive whole number from the query string, or null. */
-function idParam(value: string | null): number | null {
-  const number = Number(value);
-  return Number.isInteger(number) && number > 0 ? number : null;
-}
-
-function QueueTable({
-  items,
-  selectedId,
-  linkFor,
-}: {
-  items: QueueItem[];
-  selectedId: number | null;
-  linkFor: (id: number) => string;
-}) {
-  return (
-    <TableContainer>
-      <Table aria-label="Changes waiting for review, oldest first">
-        <TableHead>
-          <TableRow>
-            <TableCell>Reference</TableCell>
-            <TableCell>Title</TableCell>
-            <TableCell>Raised by</TableCell>
-            <TableCell>Waiting</TableCell>
-            <TableCell>Planned date</TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {items.map((item) => {
-            const selected = item.id === selectedId;
-            return (
-              <TableRow key={item.id} hover selected={selected}>
-                <TableCell>
-                  <Link
-                    component={RouterLink}
-                    to={linkFor(item.id)}
-                    aria-current={selected ? "true" : undefined}
-                  >
-                    {item.reference}
-                  </Link>
-                </TableCell>
-                <TableCell>
-                  {item.title}
-                  {item.can_review ? null : (
-                    <Typography variant="body2" color="text.secondary">
-                      Raised by you
-                    </Typography>
-                  )}
-                </TableCell>
-                <TableCell>{item.requester.name}</TableCell>
-                <TableCell sx={{ whiteSpace: "nowrap" }}>
-                  {daysLabel(item.days_waiting)}
-                </TableCell>
-                <TableCell sx={{ whiteSpace: "nowrap" }}>
-                  {formatDate(item.planned_date)}
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-    </TableContainer>
-  );
+function queueColumns(
+  selectedId: number | null,
+  linkFor: (id: number) => string,
+): Column<QueueItem>[] {
+  return [
+    {
+      header: "Reference",
+      render: (item) => (
+        <Link
+          component={RouterLink}
+          to={linkFor(item.id)}
+          aria-current={item.id === selectedId ? "true" : undefined}
+        >
+          {item.reference}
+        </Link>
+      ),
+    },
+    {
+      header: "Title",
+      render: (item) => (
+        <>
+          {item.title}
+          {item.can_review ? null : (
+            <Typography variant="body2" color="text.secondary">
+              Raised by you
+            </Typography>
+          )}
+        </>
+      ),
+    },
+    { header: "Raised by", render: (item) => item.requester.name },
+    { header: "Waiting", render: (item) => daysLabel(item.days_waiting), nowrap: true },
+    {
+      header: "Planned date",
+      render: (item) => formatDate(item.planned_date),
+      nowrap: true,
+    },
+  ];
 }
 
 /** The selected request and, if you may decide it, the decision form. */
@@ -139,8 +106,7 @@ function DecisionPanel({
       aria-labelledby="decision-heading"
       sx={{ p: { xs: 2, sm: 3 } }}
     >
-      {isPending ? <Loading /> : null}
-      {error ? <LoadError error={error} /> : null}
+      <QueryStatus isPending={isPending} error={error} />
       {change ? (
         <Stack spacing={3}>
           <Typography variant="h5" component="h2" id="decision-heading">
@@ -186,9 +152,9 @@ export function ReviewQueuePage() {
   useDocumentTitle("Review queue");
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const page = idParam(params.get("page")) ?? 1;
-  const selectedId = idParam(params.get("id"));
-  const { data, isPending, isError, error } = useReviewQueue(page, PAGE_SIZE);
+  const page = positiveInt(params.get("page")) ?? 1;
+  const selectedId = positiveInt(params.get("id"));
+  const { data, isPending, error } = useReviewQueue(page, PAGE_SIZE);
 
   const linkFor = (id: number) => `/review?page=${page}&id=${id}`;
   // Close the panel and announce the decision (US10).
@@ -200,22 +166,14 @@ export function ReviewQueuePage() {
   return (
     <PageLayout maxWidth="lg">
       <Stack spacing={3}>
-        <div>
-          <Typography variant="h4" component="h1" gutterBottom>
-            Review queue
-          </Typography>
-          <Typography>
-            High-risk changes waiting for a security review, oldest first. Choose a
-            reference to review it.
-          </Typography>
-        </div>
+        <PageHeader
+          title="Review queue"
+          intro="High-risk changes waiting for a security review, oldest first. Choose a reference to review it."
+        />
 
-        {isPending ? <Loading /> : null}
-        {isError ? <LoadError error={error} /> : null}
+        <QueryStatus isPending={isPending} error={error} />
         {data && data.total === 0 ? (
-          <Paper sx={{ p: 3 }}>
-            <Typography>There are no changes waiting for review.</Typography>
-          </Paper>
+          <EmptyState>There are no changes waiting for review.</EmptyState>
         ) : null}
         <Stack
           direction={{ xs: "column", lg: "row" }}
@@ -223,17 +181,22 @@ export function ReviewQueuePage() {
           sx={{ alignItems: "flex-start" }}
         >
           {data && data.total > 0 ? (
-            <Paper sx={{ flex: 3, minWidth: 0, width: "100%" }}>
-              <QueueTable items={data.items} selectedId={selectedId} linkFor={linkFor} />
-              <TablePagination
-                component="div"
-                count={data.total}
-                page={data.page - 1}
-                rowsPerPage={data.page_size}
-                rowsPerPageOptions={[PAGE_SIZE]}
-                onPageChange={(_, zeroBased) => navigate(`/review?page=${zeroBased + 1}`)}
-              />
-            </Paper>
+            <DataTable
+              label="Changes waiting for review, oldest first"
+              columns={queueColumns(selectedId, linkFor)}
+              rows={data.items}
+              rowKey={(item) => item.id}
+              isSelected={(item) => item.id === selectedId}
+              hover
+              paging={{
+                total: data.total,
+                page: data.page,
+                pageSize: data.page_size,
+                pageSizes: [PAGE_SIZE],
+                onPageChange: (next) => navigate(`/review?page=${next}`),
+              }}
+              sx={{ flex: 3, minWidth: 0, width: "100%" }}
+            />
           ) : null}
           {selectedId ? (
             <Stack sx={{ flex: 2, minWidth: 0, width: "100%" }}>

@@ -1,4 +1,3 @@
-// Custom "Page not found" page for unknown front-end routes (US10).
 import Link from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";

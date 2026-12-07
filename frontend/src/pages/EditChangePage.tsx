@@ -1,5 +1,3 @@
-// Edit a draft or rejected request (rule 2). Saving a rejected request
-// returns it to draft on the server, ready to resubmit.
 import Alert from "@mui/material/Alert";
 import Link from "@mui/material/Link";
 import Paper from "@mui/material/Paper";

@@ -1,6 +1,3 @@
-// The "Raise a change" form (wireframe 3), also used to edit a request.
-// zod mirrors the server's rules for fast feedback; the server is
-// authoritative and its field errors are shown against the same inputs.
 import { zodResolver } from "@hookform/resolvers/zod";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";

@@ -1,20 +1,10 @@
-// "My change requests" dashboard (wireframe 2, US4, US8): status count cards,
-// a filter bar and the paged table. Engineers see their own requests;
-// reviewers and admins see everyone's. Engineers and reviewers can raise one.
 import Button from "@mui/material/Button";
 import Link from "@mui/material/Link";
-import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
-import TableHead from "@mui/material/TableHead";
-import TablePagination from "@mui/material/TablePagination";
-import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { Link as RouterLink, useSearchParams } from "react-router";
 
+import type { ChangeRequest } from "../api/changeRequests";
 import { CAN_RAISE } from "../auth/roles";
 import { useCurrentUser } from "../auth/useAuth";
 import { FilterBar } from "../changeRequests/FilterBar";
@@ -29,18 +19,40 @@ import {
   useProducts,
 } from "../changeRequests/hooks";
 import { StatusCards } from "../changeRequests/StatusCards";
+import { DataTable, type Column } from "../components/DataTable";
+import { PageHeader } from "../components/PageHeader";
 import { PageLayout } from "../components/PageLayout";
-import { LoadError, Loading } from "../components/QueryState";
+import { EmptyState, QueryStatus } from "../components/QueryState";
 import { StatusChip } from "../components/StatusChip";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { formatDate } from "../utils/dates";
+import { pluralise, positiveInt } from "../utils/numbers";
 
 const PAGE_SIZES = [10, 20, 50];
 
-/** Reads a positive whole number from the query string. */
-function positiveInt(value: string | null, fallback: number): number {
-  const number = Number(value);
-  return Number.isInteger(number) && number > 0 ? number : fallback;
+function columnsFor(showRequester: boolean): Column<ChangeRequest>[] {
+  const columns: Column<ChangeRequest>[] = [
+    {
+      header: "Reference",
+      render: (change) => (
+        <Link component={RouterLink} to={`/requests/${change.id}`}>
+          {change.reference}
+        </Link>
+      ),
+    },
+    { header: "Title", render: (change) => change.title },
+    { header: "Product", render: (change) => change.product.name },
+    { header: "Raised by", render: (change) => change.requester.name },
+    {
+      header: "Planned date",
+      render: (change) => formatDate(change.planned_date),
+      nowrap: true,
+    },
+    { header: "Status", render: (change) => <StatusChip status={change.status} /> },
+  ];
+  return showRequester
+    ? columns
+    : columns.filter((column) => column.header !== "Raised by");
 }
 
 export function MyRequestsPage() {
@@ -50,13 +62,13 @@ export function MyRequestsPage() {
   const heading = isEngineer ? "My change requests" : "All change requests";
   useDocumentTitle(heading);
 
-  // The page and filters are kept in the URL so Back and shared links keep them.
+  // Kept in the URL so Back and shared links keep the page and filters.
   const [params, setParams] = useSearchParams();
-  const page = positiveInt(params.get("page"), 1);
-  const pageSize = positiveInt(params.get("page_size"), 20);
+  const page = positiveInt(params.get("page")) ?? 1;
+  const pageSize = positiveInt(params.get("page_size")) ?? 20;
   const filters = filtersFromParams(params);
   const filtered = hasFilters(filters);
-  const { data, isPending, isError, error } = useChangeRequests(page, pageSize, filters);
+  const { data, isPending, error } = useChangeRequests(page, pageSize, filters);
   const counts = useDashboardCounts();
   const products = useProducts();
 
@@ -66,20 +78,16 @@ export function MyRequestsPage() {
   return (
     <PageLayout maxWidth="lg">
       <Stack spacing={3}>
-        <Stack
-          direction={{ xs: "column", sm: "row" }}
-          spacing={2}
-          sx={{ justifyContent: "space-between", alignItems: { sm: "center" } }}
-        >
-          <Typography variant="h4" component="h1">
-            {heading}
-          </Typography>
-          {canRaise ? (
-            <Button variant="contained" component={RouterLink} to="/requests/new">
-              Raise a change
-            </Button>
-          ) : null}
-        </Stack>
+        <PageHeader
+          title={heading}
+          action={
+            canRaise ? (
+              <Button variant="contained" component={RouterLink} to="/requests/new">
+                Raise a change
+              </Button>
+            ) : null
+          }
+        />
 
         {counts.data ? <StatusCards counts={counts.data.counts} /> : null}
         <FilterBar
@@ -91,73 +99,38 @@ export function MyRequestsPage() {
           onApply={(next) => setParams(paramsFromFilters(next, pageSize))}
         />
 
-        {isPending ? <Loading /> : null}
-        {isError ? <LoadError error={error} /> : null}
+        <QueryStatus isPending={isPending} error={error} />
         {data ? (
           <Typography role="status">
-            {data.total === 1 ? "1 change request" : `${data.total} change requests`}
+            {pluralise(data.total, "change request")}
             {filtered ? " match the filters" : ""}
           </Typography>
         ) : null}
         {data && data.total === 0 ? (
-          <Paper sx={{ p: 3 }}>
-            <Typography>
-              {filtered
-                ? "No change requests match the filters. Try changing or clearing them."
-                : isEngineer
-                  ? "You have not raised any change requests yet."
-                  : "There are no change requests yet."}
-            </Typography>
-          </Paper>
+          <EmptyState>
+            {filtered
+              ? "No change requests match the filters. Try changing or clearing them."
+              : isEngineer
+                ? "You have not raised any change requests yet."
+                : "There are no change requests yet."}
+          </EmptyState>
         ) : null}
         {data && data.total > 0 ? (
-          <Paper>
-            {/* Tables may scroll sideways on small screens (WCAG 1.4.10). */}
-            <TableContainer>
-              <Table aria-label={heading}>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Reference</TableCell>
-                    <TableCell>Title</TableCell>
-                    <TableCell>Product</TableCell>
-                    {isEngineer ? null : <TableCell>Raised by</TableCell>}
-                    <TableCell>Planned date</TableCell>
-                    <TableCell>Status</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {data.items.map((change) => (
-                    <TableRow key={change.id} hover>
-                      <TableCell>
-                        <Link component={RouterLink} to={`/requests/${change.id}`}>
-                          {change.reference}
-                        </Link>
-                      </TableCell>
-                      <TableCell>{change.title}</TableCell>
-                      <TableCell>{change.product.name}</TableCell>
-                      {isEngineer ? null : <TableCell>{change.requester.name}</TableCell>}
-                      <TableCell sx={{ whiteSpace: "nowrap" }}>
-                        {formatDate(change.planned_date)}
-                      </TableCell>
-                      <TableCell>
-                        <StatusChip status={change.status} />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-            <TablePagination
-              component="div"
-              count={data.total}
-              page={data.page - 1}
-              rowsPerPage={data.page_size}
-              rowsPerPageOptions={PAGE_SIZES}
-              onPageChange={(_, zeroBased) => goTo(zeroBased + 1)}
-              onRowsPerPageChange={(event) => goTo(1, Number(event.target.value))}
-              labelRowsPerPage="Rows per page"
-            />
-          </Paper>
+          <DataTable
+            label={heading}
+            columns={columnsFor(!isEngineer)}
+            rows={data.items}
+            rowKey={(change) => change.id}
+            hover
+            paging={{
+              total: data.total,
+              page: data.page,
+              pageSize: data.page_size,
+              pageSizes: PAGE_SIZES,
+              onPageChange: (next) => goTo(next),
+              onPageSizeChange: (size) => goTo(1, size),
+            }}
+          />
         ) : null}
       </Stack>
     </PageLayout>

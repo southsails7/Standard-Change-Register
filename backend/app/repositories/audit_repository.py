@@ -19,28 +19,21 @@ class AuditRepository(Protocol):
     """Interface the audit service depends on. There is deliberately no
     update or delete method: audit rows can only be added."""
 
-    def add(self, entry: AuditLog) -> AuditLog:
-        """Stage a new audit row."""
-        ...
+    def add(self, entry: AuditLog) -> AuditLog: ...
 
 
 class SqlAlchemyAuditRepository:
-    """``AuditRepository`` backed by SQLAlchemy.
-
-    It does not extend ``SqlAlchemyRepository``, so it inherits no general
-    methods: insert is the only operation offered.
-    """
+    """Deliberately not a ``SqlAlchemyRepository``: insert is the only
+    operation."""
 
     def __init__(self, session_provider: SessionProvider) -> None:
         self._session_provider = session_provider
 
     @property
     def _session(self) -> Session:
-        """The session for the current request."""
         return self._session_provider()
 
     def add(self, entry: AuditLog) -> AuditLog:
-        """Stage the audit row (saved when the caller commits)."""
         self._session.add(entry)
         self._session.flush()
         return entry
@@ -48,11 +41,7 @@ class SqlAlchemyAuditRepository:
 
 @dataclass(frozen=True)
 class AuditLogFilters:
-    """Conditions for the audit log screen, combined with AND (US9).
-
-    ``start`` and ``end`` are UTC instants; ``end`` is exclusive. The service
-    converts the screen's UK dates into these.
-    """
+    """Combined with AND. ``start`` and ``end`` are UTC; ``end`` is exclusive."""
 
     q: str | None = None
     action: AuditAction | None = None
@@ -74,14 +63,11 @@ class AuditLogReader(Protocol):
 
 
 class SqlAlchemyAuditLogReader:
-    """``AuditLogReader`` backed by SQLAlchemy."""
-
     def __init__(self, session_provider: SessionProvider) -> None:
         self._session_provider = session_provider
 
     @property
     def _session(self) -> Session:
-        """The session for the current request."""
         return self._session_provider()
 
     def search(self, filters: AuditLogFilters, page: PageRequest) -> Page[AuditLog]:
@@ -89,7 +75,6 @@ class SqlAlchemyAuditLogReader:
         return paginate(self._session, self._statement(filters), page)
 
     def all_matching(self, filters: AuditLogFilters) -> list[AuditLog]:
-        """Every matching row, newest first."""
         return list(self._session.scalars(self._statement(filters)))
 
     @staticmethod

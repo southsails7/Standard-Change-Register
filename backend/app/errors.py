@@ -4,9 +4,7 @@ Every API error has the same shape::
 
     {"error": {"code": "NOT_FOUND", "message": "...", "fields": {...}}}
 
-``fields`` is only present for validation errors. Services raise the domain
-exceptions in ``app/exceptions.py``; this module maps each one to an HTTP
-status, so no route needs its own ``try``/``except``.
+``fields`` is only present for validation errors.
 """
 
 from __future__ import annotations
@@ -31,7 +29,7 @@ from app.exceptions import (
 
 logger = logging.getLogger(__name__)
 
-#: HTTP status for each domain exception (the only place this mapping lives).
+#: HTTP status for each domain exception.
 STATUS_BY_ERROR: dict[type[AppError], HTTPStatus] = {
     BadRequestError: HTTPStatus.BAD_REQUEST,
     AuthenticationError: HTTPStatus.UNAUTHORIZED,
@@ -110,10 +108,7 @@ def handle_http_exception(error: HTTPException) -> tuple[Response, int]:
 
 
 def handle_unexpected_error(error: Exception) -> tuple[Response, int]:
-    """Log an unhandled exception with its stack trace and return a safe 500.
-
-    The real error is never sent to the client; it is only in the logs, which
-    can be found using the ``X-Request-ID`` header of the response.
-    """
+    """The details go only to the logs, found by the response's
+    ``X-Request-ID``; the client gets a generic 500."""
     logger.exception("Unhandled exception: %s", error)
     return error_response(500, "INTERNAL_ERROR", _INTERNAL_ERROR_MESSAGE)

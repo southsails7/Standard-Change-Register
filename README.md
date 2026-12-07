@@ -4,7 +4,7 @@
 [![live demo: Render](docs/badges/live-demo.svg)](https://standard-change-register-latest.onrender.com/login)
 ![WCAG 2.2 AA: axe clean](docs/badges/wcag.svg)
 <!-- badges:start -->
-![tests: 589 passed](docs/badges/tests.svg) ![back-end coverage: 99%](docs/badges/backend-coverage.svg) ![front-end coverage: 96%](docs/badges/frontend-coverage.svg)
+![tests: 620 passed](docs/badges/tests.svg) ![back-end coverage: 99%](docs/badges/backend-coverage.svg) ![front-end coverage: 96%](docs/badges/frontend-coverage.svg)
 <!-- badges:end -->
 
 **Live app: [standard-change-register-latest.onrender.com/login](https://standard-change-register-latest.onrender.com/login)**
@@ -53,12 +53,12 @@ Every pull request must pass all of these in CI before it can be merged. Back
 end and front end both **fail CI below 80% coverage**.
 
 <!-- coverage:start -->
-![tests: 589 passed](docs/badges/tests.svg) ![back-end coverage: 99%](docs/badges/backend-coverage.svg) ![front-end coverage: 96%](docs/badges/frontend-coverage.svg)
+![tests: 620 passed](docs/badges/tests.svg) ![back-end coverage: 99%](docs/badges/backend-coverage.svg) ![front-end coverage: 96%](docs/badges/frontend-coverage.svg)
 
 | Suite | Tests | Lines | Branches | Functions | CI gate |
 |---|---|---|---|---|---|
-| Back end (pytest: unit + integration) | 414 passed | ✅ 99.5% (2170/2182) | ✅ 96.6% (228/236) | – | Total (lines + branches) ≥ 80% |
-| Front end (Vitest + Testing Library) | 146 passed | ✅ 96.3% (624/648) | ✅ 90.0% (440/489) | ✅ 95.3% (262/275) | Lines, branches, functions and statements ≥ 80% |
+| Back end (pytest: unit + integration) | 433 passed | ✅ 99.4% (2185/2198) | ✅ 96.5% (220/228) | – | Total (lines + branches) ≥ 80% |
+| Front end (Vitest + Testing Library) | 158 passed | ✅ 96.3% (655/680) | ✅ 90.5% (428/473) | ✅ 95.4% (291/305) | Lines, branches, functions and statements ≥ 80% |
 | End to end (Playwright: workflows, axe WCAG 2.2 AA, keyboard) | 29 passed | – | – | – | Every test passes |
 
 _Last updated 07 December 2026 from a full local run (`python scripts/coverage_summary.py --update-readme`). Every CI run publishes the same table on its summary page._
