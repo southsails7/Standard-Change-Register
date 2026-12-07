@@ -85,6 +85,15 @@ USERS = (
         Role.REVIEWER,
         "DEMO_REVIEWER_PASSWORD",
     ),
+    # A second reviewer, so a request raised by Bob can still be reviewed
+    # (a reviewer cannot review their own request: rule 5, D32).
+    SeedUser(
+        "reviewer2",
+        "Charlie W",
+        "charlie.w@standardchangeregister.com",
+        Role.REVIEWER,
+        "DEMO_REVIEWER2_PASSWORD",
+    ),
     SeedUser(
         "admin",
         "Eve W",
@@ -216,7 +225,7 @@ CHANGE_REQUESTS = (
         created_days_ago=7,
         planned_in_days=4,
         review=SeedReview(
-            "reviewer",
+            "reviewer2",
             ReviewDecision.APPROVED,
             "Retry limits are sensible and alerting is in place.",
             days_ago=5,
@@ -300,5 +309,16 @@ CHANGE_REQUESTS = (
         ChangeStatus.DRAFT,
         created_days_ago=0,
         planned_in_days=9,
+    ),
+    SeedChangeRequest(
+        "Add IP allow list to the review tooling",
+        "Restrict access to the security review tooling to the office and VPN "
+        "address ranges.",
+        "Platform",
+        "reviewer",
+        None,
+        ChangeStatus.PENDING_REVIEW,
+        created_days_ago=3,
+        planned_in_days=12,
     ),
 )

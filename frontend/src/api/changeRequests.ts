@@ -13,7 +13,7 @@ export type ChangeStatus =
 export type RiskLevel = "low" | "high";
 
 /** What the signed-in user may do next (decided by the server). */
-export type ChangeAction = "edit" | "submit" | "implement";
+export type ChangeAction = "edit" | "submit" | "implement" | "review";
 
 interface Named {
   id: number;

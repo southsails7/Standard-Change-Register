@@ -1,5 +1,5 @@
 // One change request: its details, reviews and the actions the server says
-// the signed-in user may take (Edit, Submit, Mark as implemented).
+// the signed-in user may take (Edit, Submit, Mark as implemented, Review).
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
@@ -11,53 +11,18 @@ import { useState } from "react";
 import { Link as RouterLink, useNavigate } from "react-router";
 
 import type { ChangeRequestDetail } from "../api/changeRequests";
+import { ChangeSummary } from "../changeRequests/ChangeSummary";
 import {
   useChangeRequest,
   useImplementChangeRequest,
   useSubmitChangeRequest,
 } from "../changeRequests/hooks";
 import { implementedMessage, submittedMessage } from "../changeRequests/messages";
-import { riskLabel } from "../changeRequests/statuses";
 import type { NoticeState } from "../components/NavigationNotice";
 import { PageLayout } from "../components/PageLayout";
 import { LoadError, Loading } from "../components/QueryState";
-import { StatusChip } from "../components/StatusChip";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { formatDate, formatDateTime } from "../utils/dates";
-
-/** A labelled value in the summary list. */
-function SummaryRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <Stack direction={{ xs: "column", sm: "row" }} spacing={{ xs: 0, sm: 2 }}>
-      <Typography component="dt" sx={{ fontWeight: 600, minWidth: 180 }}>
-        {label}
-      </Typography>
-      <Typography component="dd" sx={{ m: 0 }}>
-        {children}
-      </Typography>
-    </Stack>
-  );
-}
-
-function Summary({ change }: { change: ChangeRequestDetail }) {
-  const typeOfChange = change.standard_change
-    ? `${change.standard_change.code} ${change.standard_change.title}`
-    : "Something else";
-  return (
-    <Stack component="dl" spacing={1.5} sx={{ m: 0 }}>
-      <SummaryRow label="Status">
-        <StatusChip status={change.status} />
-      </SummaryRow>
-      <SummaryRow label="Product">{change.product.name}</SummaryRow>
-      <SummaryRow label="Planned date">{formatDate(change.planned_date)}</SummaryRow>
-      <SummaryRow label="Type of change">{typeOfChange}</SummaryRow>
-      <SummaryRow label="Risk">{riskLabel(change.risk_level)}</SummaryRow>
-      <SummaryRow label="Raised by">{change.requester.name}</SummaryRow>
-      <SummaryRow label="Created">{formatDateTime(change.created_at)}</SummaryRow>
-      <SummaryRow label="Last updated">{formatDateTime(change.updated_at)}</SummaryRow>
-    </Stack>
-  );
-}
+import { formatDateTime } from "../utils/dates";
 
 function Reviews({ change }: { change: ChangeRequestDetail }) {
   if (change.reviews.length === 0) {
@@ -133,6 +98,15 @@ function Actions({ change }: { change: ChangeRequestDetail }) {
             Edit
           </Button>
         ) : null}
+        {change.actions.includes("review") ? (
+          <Button
+            variant="contained"
+            component={RouterLink}
+            to={`/review?id=${change.id}`}
+          >
+            Review this change
+          </Button>
+        ) : null}
         {change.actions.includes("implement") ? (
           <Button
             variant="contained"
@@ -171,7 +145,7 @@ export function ChangeRequestPage({ id }: { id: number }) {
             </Typography>
             <Paper sx={{ p: { xs: 2, sm: 4 } }}>
               <Stack spacing={3}>
-                <Summary change={change} />
+                <ChangeSummary change={change} />
                 <div>
                   <Typography variant="h5" component="h2" gutterBottom>
                     Description

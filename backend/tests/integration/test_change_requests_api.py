@@ -93,7 +93,6 @@ def test_every_endpoint_requires_sign_in(
     assert response.get_json()["error"]["code"] == "UNAUTHENTICATED"
 
 
-@pytest.mark.parametrize("account", [REVIEWER, ADMIN])
 @pytest.mark.parametrize(
     ("method", "path"),
     [
@@ -103,10 +102,10 @@ def test_every_endpoint_requires_sign_in(
         ("post", f"{BASE}/1/implement"),
     ],
 )
-def test_only_engineers_can_raise_or_progress_requests(
-    api: ApiClient, account: tuple[str, str], method: str, path: str
+def test_admins_cannot_raise_or_progress_requests(
+    api: ApiClient, method: str, path: str
 ) -> None:
-    api.login(account)
+    api.login(ADMIN)
 
     response = getattr(api, method)(path, body())
 
@@ -120,7 +119,7 @@ def test_engineer_creates_a_draft(api: ApiClient, session: Session) -> None:
 
     data = create(api)
 
-    assert data["reference"] == "CR-0013"  # the seed used CR-0001 to CR-0012
+    assert data["reference"] == "CR-0014"  # the seed used CR-0001 to CR-0013
     assert data["status"] == "draft"
     assert data["risk_level"] is None
     assert data["product"] == {"id": 1, "name": "Case Portal"}
@@ -210,7 +209,7 @@ def test_engineer_lists_own_requests_newest_first(api: ApiClient) -> None:
     assert data["page"] == 1
     assert data["pages"] == 3
     assert len(data["items"]) == 5
-    assert data["items"][0]["reference"] == "CR-0013"
+    assert data["items"][0]["reference"] == "CR-0014"  # CR-0013 is Bob's
 
 
 def test_engineer_does_not_see_other_engineers_requests(
@@ -228,7 +227,7 @@ def test_reviewers_and_admins_list_all_requests(
 ) -> None:
     api.login(account)
 
-    assert api.get(BASE).get_json()["total"] == 12
+    assert api.get(BASE).get_json()["total"] == 13
 
 
 def test_list_rejects_an_invalid_page_size(api: ApiClient) -> None:
@@ -409,7 +408,7 @@ def test_submitting_twice_is_a_conflict(api: ApiClient) -> None:
 
     assert response.status_code == 409
     assert response.get_json()["error"]["message"] == (
-        "CR-0013 cannot be submitted because it is auto-approved."
+        "CR-0014 cannot be submitted because it is auto-approved."
     )
 
 
@@ -457,4 +456,18 @@ def test_audit_rows_record_who_and_which_request(
     ).one()
 
     assert row.user_id == 1
-    assert json.loads(row.details) == {"reference": "CR-0013"}
+    assert json.loads(row.details) == {"reference": "CR-0014"}
+
+
+# --- reviewers raise requests too (D32) ---
+def test_reviewer_raises_and_submits_a_request(api: ApiClient) -> None:
+    api.login(REVIEWER)
+    created = create(api, standard_change_id=None)
+
+    response = api.post(f"{BASE}/{created['id']}/submit")
+
+    assert response.status_code == 200
+    data = response.get_json()
+    assert data["requester"]["name"] == "Bob W"
+    assert data["status"] == "pending_review"
+    assert data["actions"] == []  # cannot review their own request

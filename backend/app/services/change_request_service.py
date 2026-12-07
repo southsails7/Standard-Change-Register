@@ -1,5 +1,8 @@
 """Business rules for raising and progressing change requests (US2–US4).
 
+Engineers and reviewers can raise requests (D32); reviewers and admins can
+view everyone's.
+
 Workflow moves are checked by ``app.services.workflow``; risk is decided by an
 injected ``RiskClassifier``; every change is audited through ``AuditService``
 and committed once, together with its audit rows.
@@ -52,6 +55,7 @@ class Action:
     EDIT = "edit"
     SUBMIT = "submit"
     IMPLEMENT = "implement"
+    REVIEW = "review"
 
 
 @dataclass(frozen=True)
@@ -262,10 +266,16 @@ class ChangeRequestService:
     def available_actions(
         self, actor: AuthenticatedUser, change: ChangeRequest
     ) -> list[str]:
-        """What ``actor`` may do next with ``change``, from the workflow rules."""
-        if change.requester_id != actor.id:
-            return []
+        """What ``actor`` may do next with ``change``, from the workflow rules.
+
+        The requester may edit, submit or implement it; another reviewer may
+        review it while it is pending (a reviewer never reviews their own).
+        """
         status = self._status(change)
+        if change.requester_id != actor.id:
+            if actor.role is Role.REVIEWER and status is ChangeStatus.PENDING_REVIEW:
+                return [Action.REVIEW]
+            return []
         actions = []
         if status in workflow.EDITABLE_STATUSES:
             actions.append(Action.EDIT)

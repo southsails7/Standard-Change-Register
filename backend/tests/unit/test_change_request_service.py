@@ -447,3 +447,36 @@ def test_only_the_requester_can_implement(harness: Harness) -> None:
 
     with pytest.raises(PermissionDeniedError):
         harness.service.implement(ALICE, change.id)
+
+
+# --- the review action (US6, D32) ---
+def test_another_reviewer_is_offered_review_of_a_pending_request(
+    harness: Harness,
+) -> None:
+    change = harness.changes.add(make_change_request(status="pending_review"))
+
+    assert harness.service.get_for(BOB, change.id).actions == ["review"]
+
+
+def test_reviewer_is_not_offered_review_of_their_own_request(
+    harness: Harness,
+) -> None:
+    change = harness.changes.add(
+        make_change_request(status="pending_review", requester_id=BOB.id)
+    )
+
+    assert harness.service.get_for(BOB, change.id).actions == []
+
+
+def test_engineers_and_admins_are_not_offered_review(harness: Harness) -> None:
+    change = harness.changes.add(make_change_request(status="pending_review"))
+
+    assert harness.service.get_for(ALICE, change.id).actions == []  # requester
+    assert harness.service.get_for(EVE, change.id).actions == []
+
+
+def test_reviewer_can_raise_a_request(harness: Harness) -> None:
+    detail = harness.service.create(BOB, new_request())
+
+    assert detail.change.requester_id == BOB.id
+    assert detail.actions == ["edit", "submit"]

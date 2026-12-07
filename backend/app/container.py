@@ -37,6 +37,7 @@ from app.services.change_request_service import (
 )
 from app.services.health_service import HealthService
 from app.services.passwords import WerkzeugPasswordHasher
+from app.services.review_service import ReviewService
 from app.services.risk import StandardChangeMatchClassifier
 
 _EXTENSION_KEY = "services"
@@ -51,6 +52,7 @@ class Services:
     auth: AuthService
     catalogue: CatalogueService
     change_requests: ChangeRequestService
+    reviews: ReviewService
     seed: SeedService
 
 
@@ -99,6 +101,7 @@ def build_services(app: Flask, database: Database) -> Services:
             unit_of_work,
             clock,
         ),
+        reviews=ReviewService(change_requests, reviews, audit, unit_of_work, clock),
         seed=SeedService(
             SeedRepositories(
                 users=users,

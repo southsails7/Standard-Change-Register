@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { AppRoutes } from "../src/routes/AppRoutes";
-import { CATALOGUE_ROUTES, daysFromToday, makeDetail, REVIEWER } from "./fixtures";
+import { ADMIN, CATALOGUE_ROUTES, daysFromToday, makeDetail, REVIEWER } from "./fixtures";
 import { ENGINEER, mockApi, type MockHandler } from "./mockApi";
 import { renderWithProviders } from "./renderWithProviders";
 
@@ -205,8 +205,18 @@ describe("raise a change (US2, US3)", () => {
     ).toHaveAttribute("href", "#type-of-change");
   });
 
-  it("is only for engineers", async () => {
-    mockApi({ "GET /api/auth/me": { body: REVIEWER } });
+  it("is open to reviewers as well as engineers", async () => {
+    mockApi({ "GET /api/auth/me": { body: REVIEWER }, ...CATALOGUE_ROUTES });
+
+    renderWithProviders(<AppRoutes />, "/requests/new");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Raise a change" }),
+    ).toBeInTheDocument();
+  });
+
+  it("is not for admins", async () => {
+    mockApi({ "GET /api/auth/me": { body: ADMIN } });
 
     renderWithProviders(<AppRoutes />, "/requests/new");
 

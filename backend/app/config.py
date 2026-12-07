@@ -22,6 +22,7 @@ DEFAULT_STATIC_DIR = BASE_DIR.parent / "frontend" / "dist"
 DEMO_PASSWORD_SETTINGS = (
     "DEMO_ENGINEER_PASSWORD",
     "DEMO_REVIEWER_PASSWORD",
+    "DEMO_REVIEWER2_PASSWORD",
     "DEMO_ADMIN_PASSWORD",
 )
 
@@ -69,6 +70,7 @@ class BaseConfig:
     # Demo account passwords for the seed. Required outside development.
     DEMO_ENGINEER_PASSWORD = os.environ.get("DEMO_ENGINEER_PASSWORD")
     DEMO_REVIEWER_PASSWORD = os.environ.get("DEMO_REVIEWER_PASSWORD")
+    DEMO_REVIEWER2_PASSWORD = os.environ.get("DEMO_REVIEWER2_PASSWORD")
     DEMO_ADMIN_PASSWORD = os.environ.get("DEMO_ADMIN_PASSWORD")
 
     @classmethod
@@ -91,6 +93,9 @@ class DevelopmentConfig(BaseConfig):
     # Local-only demo passwords (listed in the README); never used in production.
     DEMO_ENGINEER_PASSWORD = os.environ.get("DEMO_ENGINEER_PASSWORD", "Engineer-demo-1")
     DEMO_REVIEWER_PASSWORD = os.environ.get("DEMO_REVIEWER_PASSWORD", "Reviewer-demo-1")
+    DEMO_REVIEWER2_PASSWORD = os.environ.get(
+        "DEMO_REVIEWER2_PASSWORD", "Reviewer-demo-2"
+    )
     DEMO_ADMIN_PASSWORD = os.environ.get("DEMO_ADMIN_PASSWORD", "Admin-demo-1")
 
 
@@ -105,6 +110,7 @@ class TestingConfig(BaseConfig):
     LOG_TO_FILE = False
     DEMO_ENGINEER_PASSWORD = "test-engineer-pw"
     DEMO_REVIEWER_PASSWORD = "test-reviewer-pw"
+    DEMO_REVIEWER2_PASSWORD = "test-reviewer2-pw"
     DEMO_ADMIN_PASSWORD = "test-admin-pw"
 
 

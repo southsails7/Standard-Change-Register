@@ -223,3 +223,29 @@ and consequences. Entries that differ from the design artefacts are marked
   - Status chips always show their text label, with colour pairs that each pass WCAG AA (5.7:1 or better, checked by a unit test).
   - The type of change is a radio group of active catalogue entries plus "Something else". A live status message says whether the change will be auto-approved or reviewed.
 - **Consequences:** Reviewers and admins can open `/requests` (titled "All change requests") until their own pages arrive in Phases 4 and 5.
+
+## D32. Reviewers can raise requests; a second reviewer, Charlie W
+
+- **Context:** US6 and rule 5 say a reviewer cannot review their own request, but with only engineers able to raise requests that could never happen (raised in Phases 2 and 3).
+- **Decision (agreed):** Reviewers can raise, edit, submit and implement their own requests, just as engineers do. Admins still cannot. The seed adds a second reviewer, **Charlie W** (`charlie.w@standardchangeregister.com`, password from `DEMO_REVIEWER2_PASSWORD`), and a pending request raised by Bob (CR-0013), so the rule can be demonstrated: Bob is refused with 403 and `REVIEW_BLOCKED`, and Charlie can decide it. Charlie also made one of the seeded decisions (CR-0006).
+- **Consequences:** Four seed users instead of three, and a fourth `DEMO_*_PASSWORD` variable, required in production like the others. Reviewers still see "All change requests" (everyone's) on `/requests`.
+
+## D33. The status check is part of the update (two reviewers at once)
+
+- **Decision:** `ChangeRequestRepository.move_if_status` runs `UPDATE ... WHERE id = :id AND status = 'pending_review'` and reports whether a row changed. `ReviewService.decide` first checks the workflow (for a clear 409 message), then makes this conditional update; if it changes no row, someone else decided first, so the service rolls back and returns 409 without writing a review or audit row.
+- **Alternatives:** `SELECT ... FOR UPDATE` (not supported by SQLite) or a version column (needs a migration and more code). The conditional update works the same on SQLite and Postgres.
+- **Evidence:** `test_only_one_of_two_concurrent_decisions_wins` uses two real database sessions.
+
+## D34. Blocked self-reviews are audited, then refused
+
+- **Decision:** When a reviewer tries to decide their own request, `ReviewService` writes and **commits** a `REVIEW_BLOCKED` audit row before raising `PermissionDeniedError` (403), so the attempt is recorded even though nothing else changes. Own requests stay in the queue with `can_review: false`, and the UI says "You raised this request, so another reviewer must decide it."
+- **Alternatives:** Hiding own requests from the queue. Rejected because the queue should show everything that is pending, and showing the reason is clearer.
+
+## D35. Review queue page and minimal navigation
+
+- **Decision:**
+  - `/review` shows the queue (oldest first, with days waiting) and, when a reference is chosen, a decision panel beside it (below it on small screens): the request's details, an Approve/Reject radio group and a comment (required to reject, with a character count). The selected request is in the URL (`/review?id=9`), so the "Review this change" button on a request's page links straight to it.
+  - After a decision the panel closes and an announced confirmation is shown ("CR-0009 was rejected. Alice W can now edit and resubmit it.").
+  - Days waiting are counted from `created_at`, matching the order of the queue (US5).
+  - Until Phase 6 builds the navigation drawer, the app bar has simple links: "Change requests" for everyone, plus "Review queue" for reviewers, with `aria-current="page"` on the current one.
+  - The request summary used on a request's page and in the decision panel is one shared component (`ChangeSummary`).

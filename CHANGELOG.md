@@ -10,10 +10,51 @@ each design choice are in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## [Unreleased]
 
-Phase 3: raising, editing, submitting and implementing change requests.
+Phases 3 and 4 (Phase 3 is merged but not yet tagged).
+
+### Phase 4: security reviews
+
+See [milestone 4](milestones/04-reviews.md).
+
+#### Added
+
+- Review API (US5, US6), reviewers only:
+  - `GET /api/reviews/queue`: pending requests, oldest first, with
+    `days_waiting` and `can_review` (false for your own requests);
+  - `POST /api/change-requests/<id>/reviews`: approve, or reject with a
+    comment (10–1000 characters, required to reject).
+- A reviewer who tries to review their own request gets 403, and the attempt
+  is audited as `REVIEW_BLOCKED` (rule 5).
+- Two reviewers cannot both decide a request: the status check is part of the
+  database update, so the second gets 409 and nothing is written (rule 7).
+- Audit entries: `CR_APPROVED`, `CR_REJECTED` (with the comment) and `REVIEW_BLOCKED`.
+- Change request detail offers `review` in `actions` to another reviewer while
+  the request is pending.
+- Front end:
+  - `/review` page: the queue and a decision panel (Approve or Reject, a comment
+    with a character count, an error summary, and announced confirmations);
+  - "Review this change" button on a pending request's page;
+  - app bar links to "Change requests" and, for reviewers, "Review queue".
+- A second reviewer, **Charlie W** (`charlie.w@standardchangeregister.com`), and
+  a pending request raised by Bob (CR-0013) that only Charlie can review.
+- `DEMO_REVIEWER2_PASSWORD` (development default `Reviewer-demo-2`; **required
+  in production**, so set it on Render before deploying). CI passes a random
+  value to its test container.
+- Phase 4 UI screenshots, and a Phase 4 flow in `e2e/capture-screenshots.mjs`.
+
+#### Changed
+
+- **Reviewers can raise, edit, submit and implement their own change requests**
+  (D32). Admins still cannot.
+- Charlie W made one of the seeded review decisions (CR-0006).
+- The request summary is one shared component, used on the request page and in
+  the decision panel.
+
+### Phase 3: change requests
+
 See [milestone 3](milestones/03-change-requests.md).
 
-### Added
+#### Added
 
 - Change request API (US2–US4):
   - `GET /api/change-requests`: paged, newest first; engineers see only their own requests;
@@ -36,7 +77,7 @@ See [milestone 3](milestones/03-change-requests.md).
   - change request page with Submit, Edit and Mark as implemented;
   - edit page.
 
-### Changed
+#### Changed
 
 - The seed classifies requests with the real classifier instead of setting
   risk directly (replaces D22).

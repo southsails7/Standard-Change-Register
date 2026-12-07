@@ -141,12 +141,13 @@ re-upgrade work (`tests/integration/test_database.py`).
 fictional demo data **only when the database has no users**, in a single
 transaction. The data is defined in `app/seed/data.py`:
 
-- **Users:** Alice W (engineer), Bob W (reviewer) and Eve W (admin), all `@standardchangeregister.com`. Passwords come from the
+- **Users:** Alice W (engineer), Bob W and Charlie W (reviewers) and Eve W (admin), all `@standardchangeregister.com`. Passwords come from the
   `DEMO_*_PASSWORD` environment variables (see the README).
 - **Products:** Case Portal, Platform, Citizen Notifications.
 - **Catalogue:** SC-001 to SC-006 active, SC-007 inactive.
-- **Change requests:** CR-0001 to CR-0012 covering every stored status, with
-  matching reviews and a full audit trail. Submitted requests are classified by
+- **Change requests:** CR-0001 to CR-0013 covering every stored status, with
+  matching reviews (by Bob and Charlie) and a full audit trail. CR-0013 is
+  raised by Bob and pending review, so only Charlie can decide it (rule 5, D32). Submitted requests are classified by
   the app's own `StandardChangeMatchClassifier`, so seeded risk levels always
   follow the real rule (D24).
 

@@ -1,4 +1,4 @@
-// Route table. Later phases add the review, catalogue and admin pages.
+// Route table. Later phases add the catalogue and admin pages.
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router";
 
 import { ChangeRequestPage } from "../pages/ChangeRequestPage";
@@ -7,6 +7,8 @@ import { LoginPage } from "../pages/LoginPage";
 import { MyRequestsPage } from "../pages/MyRequestsPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { RaiseChangePage } from "../pages/RaiseChangePage";
+import { ReviewQueuePage } from "../pages/ReviewQueuePage";
+import { CAN_RAISE } from "../auth/roles";
 import { RequireAuth } from "./RequireAuth";
 
 /** Reads `:id` from the URL; anything but a positive whole number is a 404. */
@@ -38,7 +40,7 @@ export function AppRoutes() {
       <Route
         path="/requests/new"
         element={
-          <RequireAuth roles={["engineer"]}>
+          <RequireAuth roles={CAN_RAISE}>
             <RaiseChangePage />
           </RequireAuth>
         }
@@ -54,8 +56,16 @@ export function AppRoutes() {
       <Route
         path="/requests/:id/edit"
         element={
-          <RequireAuth roles={["engineer"]}>
+          <RequireAuth roles={CAN_RAISE}>
             <WithChangeRequestId render={(id) => <EditChangePage id={id} />} />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/review"
+        element={
+          <RequireAuth roles={["reviewer"]}>
+            <ReviewQueuePage />
           </RequireAuth>
         }
       />
