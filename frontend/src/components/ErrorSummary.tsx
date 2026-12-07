@@ -36,7 +36,7 @@ export function ErrorSummary({ problems }: ErrorSummaryProps) {
       ref={ref}
       tabIndex={-1}
       aria-labelledby="error-summary-title"
-      sx={{ "&:focus": { outline: "3px solid", outlineColor: "error.dark" } }}
+      sx={{ "&:focus": { outline: "3px solid", outlineColor: "error.main" } }}
     >
       <AlertTitle id="error-summary-title">There is a problem</AlertTitle>
       <ul style={{ margin: 0, paddingLeft: "1.25rem" }}>
@@ -45,6 +45,9 @@ export function ErrorSummary({ problems }: ErrorSummaryProps) {
             <Link
               href={`#${problem.fieldId}`}
               color="inherit"
+              // At least 24px tall (WCAG 2.5.8 Target Size), as each link is
+              // its own target rather than part of a sentence.
+              sx={{ display: "inline-block", minHeight: 24, py: "2px" }}
               onClick={(event) => {
                 event.preventDefault();
                 document.getElementById(problem.fieldId)?.focus();

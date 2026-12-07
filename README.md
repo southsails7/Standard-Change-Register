@@ -6,10 +6,10 @@ matches an active entry in a pre-approved **standard change catalogue** is
 classified low risk and approved automatically, while anything else goes to a
 **Security Reviewer**. Every action is written to an insert-only audit log.
 
-> **Status:** Phase 5 of 7 built. Change requests with automatic risk
+> **Status:** Phase 6 of 7 built. Change requests with automatic risk
 > classification, the security review queue, admin management of products and
-> the catalogue, the audit log with CSV export, and dashboard counts with
-> search and filters. See [`milestones/`](milestones/) and
+> the catalogue, the audit log with CSV export, dashboard counts with search
+> and filters, a navigation drawer, dark mode and an accessibility statement. See [`milestones/`](milestones/) and
 > [`CHANGELOG.md`](CHANGELOG.md).
 
 | Page | Who | What |
@@ -20,6 +20,10 @@ classified low risk and approved automatically, while anything else goes to a
 | `/catalogue` | Engineers and reviewers | Read-only standard change catalogue |
 | `/admin/products`, `/admin/catalogue` | Admins | Add, edit, deactivate and reactivate |
 | `/admin/audit` | Admins | Audit log with filters and CSV download |
+| `/accessibility` | Everyone (no sign-in needed) | Accessibility statement (WCAG 2.2 AA) |
+
+Every page has a **Dark mode** button in the app bar; the app follows your
+device's setting until you choose.
 
 ## Architecture
 
@@ -130,7 +134,8 @@ data. The schema and seed data are described in [`docs/DATABASE.md`](docs/DATABA
 | Python lint | `flake8` (`backend/`) |
 | Front-end tests | `npm test` (`frontend/`) |
 | Front-end lint / format / types | `npm run lint`, `npm run format:check`, `npx tsc --noEmit` (`frontend/`) |
-| End-to-end + accessibility | Added in Phase 7 |
+| Accessibility audit (axe, every page, light and dark, 320 px) | `node axe-audit.mjs http://localhost:8000` (`e2e/`, against a running development container) |
+| End-to-end tests in CI | Added in Phase 7 |
 
 ### Pre-commit hooks
 

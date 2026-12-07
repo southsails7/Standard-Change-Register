@@ -27,7 +27,7 @@ export function NavigationNotice() {
       open={open}
       autoHideDuration={severity === "success" ? 6000 : null}
       onClose={dismiss}
-      anchorOrigin={{ vertical: "top", horizontal: "center" }}
+      anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
     >
       <Alert
         severity={severity}

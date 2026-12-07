@@ -10,6 +10,44 @@ each design choice are in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## [Unreleased]
 
+### Phase 6: front-end polish, dark mode and accessibility
+
+See [milestone 6](milestones/06-polish-accessibility.md).
+
+#### Added
+
+- **Dark mode.** A "Dark mode" toggle button in the app bar (`aria-pressed`),
+  on every page including sign-in. It follows the device setting until you
+  choose, and remembers your choice on this device (`localStorage`). Native
+  controls such as date pickers switch too.
+- Light and dark themes whose text and control colours are all verified for
+  WCAG 2.2 AA contrast in `tests/theme.test.ts`, with dark versions of every
+  status colour.
+- The **navigation drawer** from the wireframes, showing only the pages each
+  role can use. On screens narrower than 900 px it collapses behind a Menu button.
+- The **accessibility statement** at `/accessibility`, following the GOV.UK
+  sample structure. It is open to everyone and linked from the footer of every page.
+- A favicon: a blue shield with a white tick (`frontend/public/favicon.svg`).
+- `e2e/axe-audit.mjs` runs axe-core (WCAG 2.0–2.2 A and AA) and a 320 px
+  reflow check on every page, as each role, in light and dark mode. It covers
+  92 page states, including error and dialog states.
+- Phase 6 UI screenshots, and a Phase 6 flow in `e2e/capture-screenshots.mjs`.
+
+#### Changed
+
+- The drawer replaces the app bar links ("Raise a change" and the catalogue are
+  now drawer items).
+- Input borders are solid grey instead of MUI's faint default, which failed
+  1.4.11 Non-text Contrast.
+- A focus ring on every focusable element; on the blue app bar it is white.
+- Error summary links are at least 24 px tall (2.5.8 Target Size).
+- Confirmation toasts appear at the bottom, so they no longer cover the app bar
+  (2.4.11 Focus Not Obscured).
+- The footer runs the full width of the page, with the statement link at the
+  bottom left; the sign-in card's own copy of the link was removed.
+
+## [0.0.5] - 2026-12-07
+
 ### Phase 5: admin, audit log and dashboard
 
 See [milestone 5](milestones/05-admin-audit-dashboard.md).
@@ -197,7 +235,8 @@ See [milestone 1](milestones/01-repo-scaffold-ci-skeleton-hello-world.md).
   - CD: pushes the image to GHCR, deploys to Render and runs a smoke test.
 - Pre-commit hooks for black, flake8, ESLint, Prettier and `tsc`.
 
-[Unreleased]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.4...HEAD
+[Unreleased]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.5...HEAD
+[0.0.5]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.4...0.0.5
 [0.0.4]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.3...0.0.4
 [0.0.3]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.2...0.0.3
 [0.0.2]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.1...0.0.2

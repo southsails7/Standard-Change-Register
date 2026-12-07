@@ -291,3 +291,46 @@ and consequences. Entries that differ from the design artefacts are marked
   - The date range is checked in the browser before searching and again by the server (422).
   - Engineers' filters are always scoped to their own requests on the server (`_scope`), whatever the query says.
 - **Consequences:** The `/catalogue` page (section 17, row 1) is read-only for engineers and reviewers. Admins use `/admin/catalogue` instead and get Products, Catalogue and Audit log links in the app bar.
+
+## D41. Dark mode: follows the device until chosen, remembered locally
+
+- **Context:** Requested in Phase 6. Dark mode helps people with light sensitivity and some visual impairments, and many people use it by default.
+- **Decision:**
+  - A `ColorModeProvider` builds the light or dark theme from one `PALETTES` table. Until the user chooses, the mode follows `prefers-color-scheme`; a choice is kept in `localStorage` (`scr-colour-mode`) on that device only, so it is never sent to the server.
+  - The switch is a toggle button with a visible "Dark mode" label and `aria-pressed`, so its state is announced and does not depend on the icon. It is on every page, including sign-in and the statement.
+  - Every text colour pair meets 4.5:1 and every control boundary and focus ring meets 3:1, in both modes, checked by `tests/theme.test.ts` and `tests/statuses.test.tsx`. Status chips have their own dark colours.
+  - `CssBaseline enableColorScheme` and `<meta name="color-scheme">` make native controls (date pickers, scrollbars) match.
+  - Paper's dark-mode elevation gradient is turned off, so surfaces are exactly the colours the contrast was checked against.
+- **Alternatives:** MUI's CSS-variables colour schemes (avoids a flash before JavaScript loads, but needs a different provider and test set-up; the app cannot render without JavaScript anyway); storing the choice on the user record (needs a migration and an API; no story asks for it).
+
+## D42. Navigation drawer, with CSS breakpoints
+
+- **Decision:**
+  - The wireframes' left drawer lists only the pages the role can use (`NAV_ITEMS`):
+    - engineers: My change requests, Raise a change, Standard change catalogue;
+    - reviewers: Review queue first, then those;
+    - admins: All change requests, Products, Standard change catalogue, Audit log.
+  - The current page has `aria-current="page"`, bold text and a bar, not colour alone.
+  - Below 900 px the drawer is hidden and a "Menu" button (`aria-expanded`) opens a modal drawer, which traps focus, closes with Escape, "Close menu" or choosing a page, and returns focus.
+  - Desktop and mobile versions are shown and hidden with CSS media queries rather than `useMediaQuery`, so the markup is the same at every width.
+  - The app bar stays static (not sticky), so it can never cover the focused element (2.4.11).
+- **Consequences:** jsdom applies media queries at a fixed 1024 px, so unit tests query the mobile controls as hidden; the real 320 px behaviour is checked by the axe audit and screenshots.
+
+## D43. The accessibility statement is complete, not a draft
+
+- **Context:** Section 11 asked for a draft for the owner to complete; in Phase 6 the owner asked for it to be done.
+- **Decision:**
+  - It follows the GOV.UK sample statement's headings, and records only what was actually tested on 7 December 2026: axe on every page and role in both modes, keyboard-only use, 320 px, 200% and 400% zoom, and contrast calculations.
+  - It states plainly that screen reader and speech recognition testing and an independent audit have not been done yet, and lists them under "What we're doing to improve".
+  - Contact is through the organisation's IT service desk, because this is an internal tool with no public mailbox, and no response time is promised that nobody has agreed to.
+  - The next review is due by 7 December 2027.
+- **Consequences:** If a team mailbox or service desk link exists, it should replace the generic wording.
+
+## D44. Accessibility fixes found by the audit
+
+- **Decision:** `e2e/axe-audit.mjs` checks 92 page states. It found, and Phase 6 fixed:
+  - error summary links only 16 px tall (2.5.8): now at least 24 px;
+  - input borders at about 1.5:1 (1.4.11, found by review rather than axe): now solid `#767676` / `#8f8f8f`;
+  - the top-centre toast covering the app bar controls (2.4.11): now at the bottom.
+- **Also:** A focus ring on everything (white on the blue app bar); 44 px targets for the app bar buttons; a full-width footer with the statement link at the bottom left of every page.
+- **Consequences:** Phase 7 turns the audit into Playwright tests that fail CI on any violation.

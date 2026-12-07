@@ -301,12 +301,76 @@ async function release005(page, shot) {
   await shot("audit-log-filtered");
 }
 
+/** Phase 6: navigation drawer, dark mode, accessibility statement, favicon. */
+async function release006(page, shot) {
+  const darkMode = page.getByRole("button", { name: "Dark mode" });
+
+  await page.goto("/login");
+  await page.getByRole("heading", { level: 1, name: "Sign in" }).waitFor();
+  await shot("sign-in-light");
+  await darkMode.click();
+  await shot("sign-in-dark");
+  await darkMode.click();
+
+  await signIn(page, ALICE);
+  await page.goto("/requests");
+  await page.getByRole("list", { name: "Requests by status" }).waitFor();
+  await shot("engineer-dashboard-with-drawer");
+  await darkMode.click();
+  await shot("engineer-dashboard-dark");
+
+  await page.goto("/requests/new");
+  await page.getByRole("button", { name: "Submit" }).click();
+  await page.getByText("There is a problem").waitFor();
+  await shot("raise-a-change-errors-dark");
+  await darkMode.click();
+
+  await page.setViewportSize(MOBILE);
+  await page.goto("/requests");
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("button", { name: "Close menu" }).waitFor();
+  await shot("navigation-menu-320px");
+  await page.getByRole("button", { name: "Close menu" }).click();
+  await page.setViewportSize(DESKTOP);
+  await signOut(page);
+
+  await signIn(page, BOB);
+  await page.goto("/review?id=9");
+  await page.getByRole("radio", { name: "Approve" }).waitFor();
+  await shot("reviewer-queue-with-drawer");
+  await darkMode.click();
+  await shot("reviewer-queue-dark");
+  await darkMode.click();
+  await signOut(page);
+
+  await signIn(page, EVE);
+  await page.goto("/admin/audit");
+  await page.getByRole("table", { name: /audit log entries/i }).waitFor();
+  await darkMode.click();
+  await shot("admin-audit-log-dark");
+  await page.goto("/admin/products");
+  await page.getByRole("table", { name: "Products" }).waitFor();
+  await shot("admin-products-dark");
+  await darkMode.click();
+
+  await page.goto("/accessibility");
+  await page.getByRole("heading", { level: 1 }).waitFor();
+  await shot("accessibility-statement");
+
+  // Keyboard: Tab from the top shows the skip link with its focus ring.
+  await page.goto("/requests");
+  await page.getByRole("list", { name: "Requests by status" }).waitFor();
+  await page.keyboard.press("Tab");
+  await shot("skip-link-focused");
+}
+
 const RELEASES = {
   "phase-1": release001,
   "phase-2": release002,
   "phase-3": release003,
   "phase-4": release004,
   "phase-5": release005,
+  "phase-6": release006,
 };
 
 async function main() {

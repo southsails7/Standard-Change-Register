@@ -258,7 +258,7 @@ describe("read-only catalogue (section 17, row 1)", () => {
     expect(screen.queryByRole("button", { name: /add/i })).toBeNull();
   });
 
-  it("gives admins Products, Catalogue and Audit log links", async () => {
+  it("gives admins their links in the navigation drawer", async () => {
     asAdmin(
       { "GET /api/admin/products": { body: { items: PRODUCTS } } },
       "/admin/products",
@@ -269,6 +269,11 @@ describe("read-only catalogue (section 17, row 1)", () => {
       within(nav)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Change requests", "Products", "Catalogue", "Audit log"]);
+    ).toEqual([
+      "All change requests",
+      "Products",
+      "Standard change catalogue",
+      "Audit log",
+    ]);
   });
 });

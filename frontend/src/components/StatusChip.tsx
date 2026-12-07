@@ -1,11 +1,13 @@
-// A change request's status as a labelled chip (text, not colour alone).
+// A change request's status as a labelled chip (text, not colour alone),
+// coloured for the current light or dark mode.
 import Chip from "@mui/material/Chip";
+import { useTheme } from "@mui/material/styles";
 
 import type { ChangeStatus } from "../api/changeRequests";
-import { STATUS_STYLES } from "../changeRequests/statuses";
+import { statusStyle } from "../changeRequests/statuses";
 
 export function StatusChip({ status }: { status: ChangeStatus }) {
-  const style = STATUS_STYLES[status];
+  const style = statusStyle(status, useTheme().palette.mode);
   return (
     <Chip
       label={style.label}

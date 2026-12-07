@@ -12,6 +12,7 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
+import { useTheme } from "@mui/material/styles";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
@@ -26,6 +27,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { useLocation, useNavigate } from "react-router";
 
 import { ApiError } from "../api/client";
+import { statusStyle } from "../changeRequests/statuses";
 import { ErrorSummary, type FieldProblem } from "../components/ErrorSummary";
 import type { NoticeState } from "../components/NavigationNotice";
 import { PageLayout } from "../components/PageLayout";
@@ -65,6 +67,19 @@ export interface ManagedListConfig<T extends ManagedItem> {
   list: () => Promise<T[]>;
   create: (body: Record<string, string | null>) => Promise<T>;
   update: (id: number, body: Record<string, unknown>) => Promise<T>;
+}
+
+/** "Active" or "Inactive" in words, coloured like the matching statuses. */
+function ActiveChip({ active }: { active: boolean }) {
+  const style = statusStyle(active ? "auto_approved" : "draft", useTheme().palette.mode);
+  return (
+    <Chip
+      size="small"
+      variant="outlined"
+      label={active ? "Active" : "Inactive"}
+      sx={{ color: style.text, borderColor: style.text, fontWeight: 600 }}
+    />
+  );
 }
 
 type Editing<T> = { mode: "add" } | { mode: "edit"; item: T } | null;
@@ -277,16 +292,7 @@ export function ManagedList<T extends ManagedItem>({
                           <TableCell key={column.header}>{column.render(item)}</TableCell>
                         ))}
                         <TableCell>
-                          <Chip
-                            size="small"
-                            variant="outlined"
-                            label={item.is_active ? "Active" : "Inactive"}
-                            sx={
-                              item.is_active
-                                ? { color: "#1b5e20", borderColor: "#1b5e20" }
-                                : { color: "#424242", borderColor: "#424242" }
-                            }
-                          />
+                          <ActiveChip active={item.is_active} />
                         </TableCell>
                         <TableCell sx={{ whiteSpace: "nowrap" }}>
                           <Stack direction="row" spacing={1}>

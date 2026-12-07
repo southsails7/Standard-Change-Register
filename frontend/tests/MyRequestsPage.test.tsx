@@ -34,10 +34,9 @@ describe("my change requests (US4)", () => {
     expect(within(rows[1]!).getByText("20 Dec 2026")).toBeInTheDocument();
     expect(within(rows[2]!).getByText("Pending review")).toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: "Raised by" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Raise a change" })).toHaveAttribute(
-      "href",
-      "/requests/new",
-    );
+    expect(
+      within(screen.getByRole("main")).getByRole("link", { name: "Raise a change" }),
+    ).toHaveAttribute("href", "/requests/new");
     expect(document.title).toBe("My change requests - Standard Change Register");
   });
 
@@ -65,7 +64,9 @@ describe("my change requests (US4)", () => {
     expect(
       await screen.findByRole("columnheader", { name: "Raised by" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Raise a change" })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("main")).getByRole("link", { name: "Raise a change" }),
+    ).toBeInTheDocument();
   });
 
   it("does not offer admins a Raise button", async () => {
@@ -79,7 +80,9 @@ describe("my change requests (US4)", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "All change requests" }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Raise a change" })).toBeNull();
+    expect(
+      within(screen.getByRole("main")).queryByRole("link", { name: "Raise a change" }),
+    ).toBeNull();
   });
 
   it("moves to the next page", async () => {

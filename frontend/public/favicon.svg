@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Standard Change Register: a shield (security assurance) with a tick
+       (approved). Primary blue #1565c0; the white tick is 5.75:1 on it. -->
+  <path fill="#1565c0" d="M16 1.5 3.5 6v9.2c0 7.4 5.3 13.6 12.5 15.3 7.2-1.7 12.5-7.9 12.5-15.3V6L16 1.5z"/>
+  <path fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="m10 16.2 4.2 4.2L22.5 12"/>
+</svg>

@@ -3,14 +3,16 @@
 import Card from "@mui/material/Card";
 import CardActionArea from "@mui/material/CardActionArea";
 import Grid from "@mui/material/Grid";
+import { useTheme } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
 import { Link as RouterLink } from "react-router";
 
 import type { DashboardCounts } from "../api/changeRequests";
 import { CARD_STATUSES } from "./filters";
-import { STATUS_STYLES } from "./statuses";
+import { statusStyle } from "./statuses";
 
 export function StatusCards({ counts }: { counts: DashboardCounts["counts"] }) {
+  const { mode } = useTheme().palette;
   return (
     <Grid
       container
@@ -20,7 +22,7 @@ export function StatusCards({ counts }: { counts: DashboardCounts["counts"] }) {
       sx={{ p: 0, m: 0, listStyle: "none" }}
     >
       {CARD_STATUSES.map((status) => {
-        const style = STATUS_STYLES[status];
+        const style = statusStyle(status, mode);
         return (
           <Grid key={status} size={{ xs: 6, md: 3 }} component="li">
             <Card variant="outlined" sx={{ borderTop: 4, borderTopColor: style.text }}>
