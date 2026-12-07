@@ -1,6 +1,6 @@
-// "My change requests" (wireframe 2, US4). Engineers see their own requests;
-// reviewers and admins see everyone's. Engineers and reviewers can raise one. Phase 5 adds the status count cards
-// and the filter bar.
+// "My change requests" dashboard (wireframe 2, US4, US8): status count cards,
+// a filter bar and the paged table. Engineers see their own requests;
+// reviewers and admins see everyone's. Engineers and reviewers can raise one.
 import Button from "@mui/material/Button";
 import Link from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
@@ -17,7 +17,18 @@ import { Link as RouterLink, useSearchParams } from "react-router";
 
 import { CAN_RAISE } from "../auth/roles";
 import { useCurrentUser } from "../auth/useAuth";
-import { useChangeRequests } from "../changeRequests/hooks";
+import { FilterBar } from "../changeRequests/FilterBar";
+import {
+  filtersFromParams,
+  hasFilters,
+  paramsFromFilters,
+} from "../changeRequests/filters";
+import {
+  useChangeRequests,
+  useDashboardCounts,
+  useProducts,
+} from "../changeRequests/hooks";
+import { StatusCards } from "../changeRequests/StatusCards";
 import { PageLayout } from "../components/PageLayout";
 import { LoadError, Loading } from "../components/QueryState";
 import { StatusChip } from "../components/StatusChip";
@@ -39,14 +50,18 @@ export function MyRequestsPage() {
   const heading = isEngineer ? "My change requests" : "All change requests";
   useDocumentTitle(heading);
 
-  // The page is kept in the URL so Back and shared links keep the position.
+  // The page and filters are kept in the URL so Back and shared links keep them.
   const [params, setParams] = useSearchParams();
   const page = positiveInt(params.get("page"), 1);
   const pageSize = positiveInt(params.get("page_size"), 20);
-  const { data, isPending, isError, error } = useChangeRequests(page, pageSize);
+  const filters = filtersFromParams(params);
+  const filtered = hasFilters(filters);
+  const { data, isPending, isError, error } = useChangeRequests(page, pageSize, filters);
+  const counts = useDashboardCounts();
+  const products = useProducts();
 
   const goTo = (nextPage: number, nextSize = pageSize) =>
-    setParams({ page: String(nextPage), page_size: String(nextSize) });
+    setParams({ ...paramsFromFilters(filters, nextSize), page: String(nextPage) });
 
   return (
     <PageLayout maxWidth="lg">
@@ -66,14 +81,32 @@ export function MyRequestsPage() {
           ) : null}
         </Stack>
 
+        {counts.data ? <StatusCards counts={counts.data.counts} /> : null}
+        <FilterBar
+          // Re-created when the URL changes (e.g. a card is chosen), so the
+          // form always shows the filters in use.
+          key={params.toString()}
+          filters={filters}
+          products={products.data ?? []}
+          onApply={(next) => setParams(paramsFromFilters(next, pageSize))}
+        />
+
         {isPending ? <Loading /> : null}
         {isError ? <LoadError error={error} /> : null}
+        {data ? (
+          <Typography role="status">
+            {data.total === 1 ? "1 change request" : `${data.total} change requests`}
+            {filtered ? " match the filters" : ""}
+          </Typography>
+        ) : null}
         {data && data.total === 0 ? (
           <Paper sx={{ p: 3 }}>
             <Typography>
-              {isEngineer
-                ? "You have not raised any change requests yet."
-                : "There are no change requests yet."}
+              {filtered
+                ? "No change requests match the filters. Try changing or clearing them."
+                : isEngineer
+                  ? "You have not raised any change requests yet."
+                  : "There are no change requests yet."}
             </Typography>
           </Paper>
         ) : null}

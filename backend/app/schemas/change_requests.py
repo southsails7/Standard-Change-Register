@@ -9,11 +9,17 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from pydantic import Field, model_validator
+from pydantic import Field, ValidationInfo, field_validator
 
 from app.models.enums import ChangeStatus, ReviewDecision, RiskLevel
-from app.schemas.base import RequestSchema, ResponseSchema
-from app.schemas.common import ProductSummary, StandardChangeSummary, UserSummary
+from app.schemas.base import RequestSchema, ResponseSchema, UpdateSchema
+from app.repositories.change_request_repository import ChangeRequestFilters
+from app.schemas.common import (
+    PageQuery,
+    ProductSummary,
+    StandardChangeSummary,
+    UserSummary,
+)
 
 TITLE_MIN, TITLE_MAX = 5, 120
 DESCRIPTION_MIN, DESCRIPTION_MAX = 10, 2000
@@ -37,7 +43,7 @@ class ChangeRequestCreate(RequestSchema):
     standard_change_id: int | None = Field(default=None, gt=0, title="Type of change")
 
 
-class ChangeRequestUpdate(RequestSchema):
+class ChangeRequestUpdate(UpdateSchema):
     """Body of ``PATCH /api/change-requests/<id>``: send only what changes.
 
     Sending ``"standard_change_id": null`` switches to "Something else";
@@ -57,15 +63,45 @@ class ChangeRequestUpdate(RequestSchema):
     planned_date: date | None = Field(default=None, title="Planned date")
     standard_change_id: int | None = Field(default=None, gt=0, title="Type of change")
 
-    @model_validator(mode="after")
-    def check_something_to_change(self) -> ChangeRequestUpdate:
-        """Reject an empty body, and nulls for fields that are required."""
-        if not self.model_fields_set:
-            raise ValueError("Change at least one field.")
-        for name in ("product_id", "title", "description", "planned_date"):
-            if name in self.model_fields_set and getattr(self, name) is None:
-                raise ValueError(f"{name.replace('_', ' ').capitalize()} is required.")
-        return self
+    NOT_NULL = ("product_id", "title", "description", "planned_date")
+
+
+class ChangeRequestQuery(PageQuery):
+    """Query string of ``GET /api/change-requests``: paging plus filters,
+    combined with AND (US4, US8). Empty values mean "no filter"."""
+
+    q: str | None = Field(default=None, max_length=100, title="Search")
+    status: ChangeStatus | None = Field(default=None, title="Status")
+    product_id: int | None = Field(default=None, gt=0, title="Product")
+    planned_from: date | None = Field(default=None, title="Planned from")
+    planned_to: date | None = Field(default=None, title="Planned to")
+
+    @field_validator("planned_to")
+    @classmethod
+    def range_in_order(cls, value: date | None, info: ValidationInfo) -> date | None:
+        """The end of the date range cannot be before its start."""
+        start = info.data.get("planned_from")
+        if value is not None and start is not None and value < start:
+            raise ValueError("Planned to must be the same as or after planned from")
+        return value
+
+    def to_filters(self) -> ChangeRequestFilters:
+        """Convert to the type the repository understands."""
+        return ChangeRequestFilters(
+            q=self.q or None,
+            status=self.status,
+            product_id=self.product_id,
+            planned_from=self.planned_from,
+            planned_to=self.planned_to,
+        )
+
+
+class DashboardCountsResponse(ResponseSchema):
+    """Body of ``GET /api/dashboard/counts``: requests per status (every
+    stored status is present, with 0 where there are none)."""
+
+    counts: dict[ChangeStatus, int]
+    total: int
 
 
 class ReviewResponse(ResponseSchema):

@@ -11,7 +11,7 @@ and committed once, together with its audit rows.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 
 from app.auth.identity import AuthenticatedUser
@@ -20,7 +20,10 @@ from app.exceptions import NotFoundError, PermissionDeniedError, ValidationFaile
 from app.models import ChangeRequest, Review
 from app.models.enums import AuditAction, ChangeStatus, Role
 from app.repositories.base import UnitOfWork
-from app.repositories.change_request_repository import ChangeRequestRepository
+from app.repositories.change_request_repository import (
+    ChangeRequestFilters,
+    ChangeRequestRepository,
+)
 from app.repositories.pagination import Page, PageRequest
 from app.repositories.product_repository import ProductRepository
 from app.repositories.review_repository import ReviewRepository
@@ -96,11 +99,38 @@ class ChangeRequestService:
 
     # --- queries -----------------------------------------------------------
     def list_for(
-        self, actor: AuthenticatedUser, page: PageRequest
+        self,
+        actor: AuthenticatedUser,
+        page: PageRequest,
+        filters: ChangeRequestFilters | None = None,
     ) -> Page[ChangeRequest]:
-        """Engineers see their own requests; reviewers and admins see all."""
-        requester_id = actor.id if actor.role is Role.ENGINEER else None
-        return self._repos.change_requests.list_page(page, requester_id)
+        """Requests matching ``filters``, newest first (US4, US8).
+
+        Engineers only ever see their own requests, whatever the filters say;
+        reviewers and admins see everyone's.
+        """
+        scoped = replace(
+            filters or ChangeRequestFilters(), requester_id=self._scope(actor)
+        )
+        return self._repos.change_requests.list_page(page, scoped)
+
+    def counts_for(self, actor: AuthenticatedUser) -> dict[ChangeStatus, int]:
+        """Requests per status for the dashboard cards, scoped like the list.
+
+        Every stored status is included (0 if none); ``submitted`` is
+        transient, so it is left out.
+        """
+        counts = self._repos.change_requests.count_by_status(self._scope(actor))
+        return {
+            status: counts.get(status.value, 0)
+            for status in ChangeStatus
+            if status is not ChangeStatus.SUBMITTED
+        }
+
+    @staticmethod
+    def _scope(actor: AuthenticatedUser) -> int | None:
+        """Engineers are limited to their own requests (None means all)."""
+        return actor.id if actor.role is Role.ENGINEER else None
 
     def get_for(self, actor: AuthenticatedUser, change_id: int) -> ChangeRequestDetail:
         """Return one request if ``actor`` may see it.

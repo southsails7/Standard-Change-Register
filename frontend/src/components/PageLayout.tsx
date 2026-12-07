@@ -31,6 +31,15 @@ function MainNavigation({ user }: { user: CurrentUser }) {
   if (user.role === "reviewer") {
     links.push({ to: "/review", label: "Review queue" });
   }
+  if (user.role === "admin") {
+    links.push(
+      { to: "/admin/products", label: "Products" },
+      { to: "/admin/catalogue", label: "Catalogue" },
+      { to: "/admin/audit", label: "Audit log" },
+    );
+  } else {
+    links.push({ to: "/catalogue", label: "Catalogue" });
+  }
   return (
     <Stack component="nav" aria-label="Main" direction="row" spacing={1}>
       {links.map((link) => (
@@ -38,7 +47,6 @@ function MainNavigation({ user }: { user: CurrentUser }) {
           key={link.to}
           component={NavLink}
           to={link.to}
-          end={link.to === "/review"}
           color="inherit"
           sx={{
             textDecoration: "none",

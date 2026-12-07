@@ -1,4 +1,4 @@
-"""Shared pagination types and helper, used by every paginated list."""
+"""Shared pagination types and helpers, used by every paginated list."""
 
 from __future__ import annotations
 
@@ -54,3 +54,11 @@ def paginate(
     return Page(
         items=items, total=total, page=request.page, page_size=request.page_size
     )
+
+
+def escape_like(text: str) -> str:
+    """Escape LIKE wildcards so a search for "50%" matches the text "50%".
+
+    Use with ``.like(pattern, escape="\\")``.
+    """
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")

@@ -6,8 +6,20 @@ matches an active entry in a pre-approved **standard change catalogue** is
 classified low risk and approved automatically, while anything else goes to a
 **Security Reviewer**. Every action is written to an insert-only audit log.
 
-> **Status:** Phase 1 of 7: scaffold, tooling, Docker, CI/CD skeleton, a
-> "hello world" SPA and `GET /api/health`. See [`milestones/`](milestones/).
+> **Status:** Phase 5 of 7 built. Change requests with automatic risk
+> classification, the security review queue, admin management of products and
+> the catalogue, the audit log with CSV export, and dashboard counts with
+> search and filters. See [`milestones/`](milestones/) and
+> [`CHANGELOG.md`](CHANGELOG.md).
+
+| Page | Who | What |
+|---|---|---|
+| `/requests` | Everyone | Status count cards, search and filters, and the paged list (engineers see their own) |
+| `/requests/new`, `/requests/<id>` | Engineers and reviewers raise; everyone views | Raise, edit, submit and implement a change |
+| `/review` | Reviewers | Review queue and approve/reject panel |
+| `/catalogue` | Engineers and reviewers | Read-only standard change catalogue |
+| `/admin/products`, `/admin/catalogue` | Admins | Add, edit, deactivate and reactivate |
+| `/admin/audit` | Admins | Audit log with filters and CSV download |
 
 ## Architecture
 
