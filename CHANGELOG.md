@@ -47,6 +47,8 @@ See [milestone 2](milestones/02-models-auth-seed.md).
 ### Changed
 
 - The container now runs the migrations, then the seed, then Gunicorn.
+- CI's container check passes random demo passwords so the production-mode
+  seed can run.
 - Each app instance owns its own database connection, replacing a global one.
 - Migrations are now checked by black and flake8.
 

@@ -89,9 +89,14 @@ jobs:
       - name: Build the image
         run: docker build --build-arg APP_VERSION=${{ github.sha }} -t scr:ci .
       - name: Start the container
+        # Production mode, as on Render. The seed needs the demo passwords;
+        # random values are fine for this throwaway container.
         run: |
           docker run -d --name scr -p 8000:10000 \
             -e SECRET_KEY="$(openssl rand -hex 32)" \
+            -e DEMO_ENGINEER_PASSWORD="$(openssl rand -hex 16)" \
+            -e DEMO_REVIEWER_PASSWORD="$(openssl rand -hex 16)" \
+            -e DEMO_ADMIN_PASSWORD="$(openssl rand -hex 16)" \
             scr:ci
       - name: Wait for /api/health
         run: |
