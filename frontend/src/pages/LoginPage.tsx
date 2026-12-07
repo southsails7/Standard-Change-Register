@@ -3,14 +3,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
-import Link from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Navigate, Link as RouterLink, useLocation } from "react-router";
+import { Navigate, useLocation } from "react-router";
 import { z } from "zod";
 
 import { ApiError } from "../api/client";
@@ -104,7 +103,7 @@ export function LoginPage() {
               Sign in
             </Typography>
             <Typography color="text.secondary">
-              Use your departmental email address.
+              Use your department email address.
             </Typography>
           </div>
 
@@ -152,10 +151,7 @@ export function LoginPage() {
           </Button>
 
           <Typography variant="body2" color="text.secondary">
-            Sessions end after 30 minutes of inactivity.{" "}
-            <Link component={RouterLink} to="/accessibility">
-              Accessibility statement
-            </Link>
+            Sessions end after 30 minutes of inactivity.
           </Typography>
         </Stack>
       </Paper>

@@ -1,6 +1,7 @@
 // Route table: one entry per page, each with its role guard.
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router";
 
+import { AccessibilityPage } from "../pages/AccessibilityPage";
 import { AdminCataloguePage } from "../pages/AdminCataloguePage";
 import { AdminProductsPage } from "../pages/AdminProductsPage";
 import { AuditLogPage } from "../pages/AuditLogPage";
@@ -32,6 +33,7 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/accessibility" element={<AccessibilityPage />} />
       <Route path="/" element={<HomeRedirect />} />
       <Route
         path="/requests"

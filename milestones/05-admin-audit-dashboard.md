@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-07
 **Branch:** `feat/admin`
-**Status:** Built and verified locally; awaiting review, commit and merge.
+**Status:** Merged and tagged `0.0.5`.
 No new environment variables and no migration.
 
 ## What was built
