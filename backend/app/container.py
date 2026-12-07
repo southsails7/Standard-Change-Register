@@ -15,7 +15,10 @@ from flask import Flask, current_app
 from app.clock import SystemClock
 from app.config import DEMO_PASSWORD_SETTINGS
 from app.database import Database
-from app.repositories.audit_repository import SqlAlchemyAuditRepository
+from app.repositories.audit_repository import (
+    SqlAlchemyAuditLogReader,
+    SqlAlchemyAuditRepository,
+)
 from app.repositories.base import SessionProvider, SqlAlchemyUnitOfWork
 from app.repositories.change_request_repository import (
     SqlAlchemyChangeRequestRepository,
@@ -28,6 +31,7 @@ from app.repositories.standard_change_repository import (
 )
 from app.repositories.user_repository import SqlAlchemyUserRepository
 from app.seed.service import SeedRepositories, SeedService
+from app.services.audit_log_service import AuditLogService
 from app.services.audit_service import AuditService
 from app.services.auth_service import AuthService, LockoutPolicy
 from app.services.catalogue_service import CatalogueService
@@ -49,6 +53,7 @@ class Services:
 
     health: HealthService
     audit: AuditService
+    audit_log: AuditLogService
     auth: AuthService
     catalogue: CatalogueService
     change_requests: ChangeRequestService
@@ -77,6 +82,9 @@ def build_services(app: Flask, database: Database) -> Services:
             SqlAlchemyHealthRepository(sessions), version=app.config["APP_VERSION"]
         ),
         audit=audit,
+        audit_log=AuditLogService(
+            SqlAlchemyAuditLogReader(sessions), audit, unit_of_work, clock
+        ),
         auth=AuthService(
             users,
             audit,
@@ -88,7 +96,7 @@ def build_services(app: Flask, database: Database) -> Services:
                 lock_minutes=app.config["LOGIN_LOCK_MINUTES"],
             ),
         ),
-        catalogue=CatalogueService(products, standard_changes),
+        catalogue=CatalogueService(products, standard_changes, audit, unit_of_work),
         change_requests=ChangeRequestService(
             ChangeRequestRepositories(
                 change_requests=change_requests,

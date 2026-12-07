@@ -2,9 +2,12 @@
 
 from flask import Blueprint, Flask
 
+from app.api.admin import admin_bp
+from app.api.audit import audit_bp
 from app.api.auth import auth_bp
 from app.api.catalogue import catalogue_bp
 from app.api.change_requests import change_requests_bp
+from app.api.dashboard import dashboard_bp
 from app.api.health import health_bp
 from app.api.reviews import reviews_bp
 
@@ -15,6 +18,9 @@ API_BLUEPRINTS: tuple[Blueprint, ...] = (
     catalogue_bp,
     change_requests_bp,
     reviews_bp,
+    dashboard_bp,
+    admin_bp,
+    audit_bp,
 )
 
 

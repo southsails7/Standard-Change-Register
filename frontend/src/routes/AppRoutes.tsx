@@ -1,6 +1,10 @@
-// Route table. Later phases add the catalogue and admin pages.
+// Route table: one entry per page, each with its role guard.
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router";
 
+import { AdminCataloguePage } from "../pages/AdminCataloguePage";
+import { AdminProductsPage } from "../pages/AdminProductsPage";
+import { AuditLogPage } from "../pages/AuditLogPage";
+import { CataloguePage } from "../pages/CataloguePage";
 import { ChangeRequestPage } from "../pages/ChangeRequestPage";
 import { EditChangePage } from "../pages/EditChangePage";
 import { LoginPage } from "../pages/LoginPage";
@@ -66,6 +70,38 @@ export function AppRoutes() {
         element={
           <RequireAuth roles={["reviewer"]}>
             <ReviewQueuePage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/catalogue"
+        element={
+          <RequireAuth roles={["engineer", "reviewer"]}>
+            <CataloguePage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/products"
+        element={
+          <RequireAuth roles={["admin"]}>
+            <AdminProductsPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/catalogue"
+        element={
+          <RequireAuth roles={["admin"]}>
+            <AdminCataloguePage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/audit"
+        element={
+          <RequireAuth roles={["admin"]}>
+            <AuditLogPage />
           </RequireAuth>
         }
       />

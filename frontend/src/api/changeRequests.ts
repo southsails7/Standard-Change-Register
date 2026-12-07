@@ -1,4 +1,4 @@
-// API calls and types for change requests (US2–US4).
+// API calls and types for change requests and the dashboard (US2–US4, US8).
 import { apiGet, apiPatch, apiPost } from "./client";
 
 export type ChangeStatus =
@@ -73,9 +73,53 @@ export interface ChangeRequestInput {
 
 const BASE = "/api/change-requests";
 
+/** Filters for the change request list (US8); empty strings mean "any". */
+export interface ChangeRequestFilters {
+  q: string;
+  status: ChangeStatus | "";
+  product_id: string;
+  planned_from: string;
+  planned_to: string;
+}
+
+export const NO_FILTERS: ChangeRequestFilters = {
+  q: "",
+  status: "",
+  product_id: "",
+  planned_from: "",
+  planned_to: "",
+};
+
+/** `?page=1&page_size=20&status=...`, leaving out filters that are not set. */
+export function listQuery(
+  page: number,
+  pageSize: number,
+  filters: ChangeRequestFilters = NO_FILTERS,
+): string {
+  const params = new URLSearchParams({ page: String(page), page_size: String(pageSize) });
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== "") params.set(key, value);
+  }
+  return params.toString();
+}
+
 /** One page of change requests, newest first (scoped by role on the server). */
-export function listChangeRequests(page: number, pageSize: number) {
-  return apiGet<Page<ChangeRequest>>(`${BASE}?page=${page}&page_size=${pageSize}`);
+export function listChangeRequests(
+  page: number,
+  pageSize: number,
+  filters: ChangeRequestFilters = NO_FILTERS,
+) {
+  return apiGet<Page<ChangeRequest>>(`${BASE}?${listQuery(page, pageSize, filters)}`);
+}
+
+export interface DashboardCounts {
+  counts: Record<Exclude<ChangeStatus, "submitted">, number>;
+  total: number;
+}
+
+/** Requests per status for the dashboard cards (scoped like the list). */
+export function getDashboardCounts() {
+  return apiGet<DashboardCounts>("/api/dashboard/counts");
 }
 
 export function getChangeRequest(id: number) {

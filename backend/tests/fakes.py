@@ -11,6 +11,7 @@ from datetime import date, datetime, timedelta, timezone
 from app.clock import LONDON
 from app.models import AuditLog, ChangeRequest, Product, Review, StandardChange, User
 from app.models.enums import ChangeStatus
+from app.repositories.change_request_repository import ChangeRequestFilters
 from app.repositories.pagination import Page, PageRequest
 
 
@@ -136,6 +137,16 @@ class FakeProductRepository(FakeEntityRepository):
             (p for p in self.rows.values() if p.is_active), key=lambda p: p.name
         )
 
+    def list_all(self) -> list[Product]:
+        """Every product by name."""
+        return sorted(self.rows.values(), key=lambda p: p.name)
+
+    def get_by_name(self, name: str) -> Product | None:
+        """Case-insensitive name match."""
+        return next(
+            (p for p in self.rows.values() if p.name.lower() == name.lower()), None
+        )
+
 
 class FakeStandardChangeRepository(FakeEntityRepository):
     """Catalogue entries in memory."""
@@ -145,6 +156,14 @@ class FakeStandardChangeRepository(FakeEntityRepository):
         return sorted(
             (s for s in self.rows.values() if s.is_active), key=lambda s: s.code
         )
+
+    def list_all(self) -> list[StandardChange]:
+        """Every entry by code."""
+        return sorted(self.rows.values(), key=lambda s: s.code)
+
+    def highest_code_number(self) -> int:
+        """Largest number in any "SC-000" code."""
+        return max((int(s.code[3:]) for s in self.rows.values()), default=0)
 
 
 class FakeReviewRepository(FakeEntityRepository):
@@ -167,15 +186,29 @@ class FakeChangeRequestRepository(FakeEntityRepository):
         return max((int(c.reference[3:]) for c in self.rows.values()), default=0)
 
     def list_page(
-        self, page: PageRequest, requester_id: int | None = None
+        self, page: PageRequest, filters: ChangeRequestFilters | None = None
     ) -> Page[ChangeRequest]:
-        """Newest (highest ID) first, optionally only one requester's."""
+        """Newest (highest ID) first. Only the requester filter is applied;
+        the others are tested against the real repository."""
+        self.last_filters = filters
+        requester_id = filters.requester_id if filters else None
         rows = [
             c
             for c in sorted(self.rows.values(), key=lambda c: c.id, reverse=True)
             if requester_id is None or c.requester_id == requester_id
         ]
         return _page_of(rows, page)
+
+    def count_by_status(self, requester_id: int | None = None) -> dict[str, int]:
+        """Counts per status, optionally only one requester's."""
+        counts: dict[str, int] = {}
+        for change in self.rows.values():
+            if requester_id is None or change.requester_id == requester_id:
+                counts[change.status] = counts.get(change.status, 0) + 1
+        return counts
+
+    #: The filters passed to the last ``list_page`` call.
+    last_filters: ChangeRequestFilters | None = None
 
     def list_pending_review(self, page: PageRequest) -> Page[ChangeRequest]:
         """Pending requests, oldest (lowest ID) first."""

@@ -204,17 +204,38 @@ and `actions`.
 Any signed-in user. Newest first. **Engineers see only their own requests;
 reviewers and admins see everyone's.**
 
+Filters combine with AND; an empty value means "any" (US8).
+
 | Query | Rules |
 |---|---|
 | `page` | Whole number ≥ 1, default 1 |
 | `page_size` | 1–100, default 20 |
+| `q` | Up to 100 characters. Matches reference or title, ignoring case. `%` and `_` are matched literally |
+| `status` | One of `draft`, `auto_approved`, `pending_review`, `approved`, `rejected`, `implemented` |
+| `product_id` | Whole number ≥ 1 |
+| `planned_from`, `planned_to` | `YYYY-MM-DD`, inclusive. `planned_to` must be the same as or after `planned_from` |
 
 ```json
 { "items": [ { "...": "change request object" } ], "total": 14, "page": 1, "page_size": 20, "pages": 1 }
 ```
 
-The `q`, `status`, `product_id`, `planned_from` and `planned_to` filters are
-added in Phase 5.
+Invalid filters return **422** with field messages, for example
+`{"planned_to": "Planned to must be the same as or after planned from"}`.
+
+## Dashboard (US4)
+
+### `GET /api/dashboard/counts`
+
+Any signed-in user. Requests per status, scoped like the list (engineers count
+only their own). Every stored status is present, with zeros. The UI shows four
+cards: Auto-approved, Pending review, Approved and Rejected.
+
+```json
+{
+  "counts": { "draft": 1, "auto_approved": 2, "pending_review": 4, "approved": 2, "rejected": 2, "implemented": 2 },
+  "total": 13
+}
+```
 
 ### `POST /api/change-requests`
 
@@ -366,3 +387,110 @@ row; the other gets 409 and writes nothing.
 
 *Admin, dashboard and audit endpoints are documented here as they are built
 (Phase 5).*
+
+## Admin: products and catalogue (US7)
+
+**Admins only** (`403` for anyone else, `401` if not signed in). There is no
+`DELETE` (`405`): `"is_active": false` deactivates an item (soft delete, rule 8)
+and `true` reactivates it. Deactivated products cannot receive new requests, and
+deactivated catalogue entries are no longer offered or matched (rule 9). Every
+change is audited; a `PATCH` that changes nothing writes nothing.
+
+### Product object (admin)
+
+```json
+{ "id": 1, "name": "Case Portal", "description": "Caseworker app.", "is_active": true, "created_at": "2026-11-07T10:00:00Z" }
+```
+
+### `GET /api/admin/products`
+
+Every product, including inactive ones, A to Z: `{ "items": [ ... ] }`.
+
+### `POST /api/admin/products`
+
+| Field | Rules |
+|---|---|
+| `name` | Required, 2–100 characters, trimmed. Unique ignoring case |
+| `description` | Optional, up to 500 characters; blank becomes `null` |
+
+**201** with the product. Audited as `PRODUCT_CREATED {"product"}`. A duplicate
+name returns **409**: "A product called Case Portal already exists."
+
+### `PATCH /api/admin/products/<id>`
+
+Any of `name`, `description` and `is_active`; at least one is required, and
+`name` and `is_active` cannot be `null`. **200** with the product.
+
+- Field edits are audited as `PRODUCT_UPDATED {"product", "changed": [...]}`.
+- `is_active` changes are audited as `PRODUCT_DEACTIVATED` or `PRODUCT_REACTIVATED`.
+- **404** if there is no such product, **409** for a duplicate name.
+
+### Standard change object (admin)
+
+```json
+{ "id": 8, "code": "SC-008", "title": "Log level change", "description": "Raise or lower a log level.", "is_active": true, "created_at": "2026-12-07T18:07:07Z" }
+```
+
+### `GET /api/admin/standard-changes`
+
+Every entry, including inactive ones, in code order.
+
+### `POST /api/admin/standard-changes`
+
+| Field | Rules |
+|---|---|
+| `title` | Required, 5–120 characters |
+| `description` | Required, 10–1000 characters |
+
+The server assigns the next `code` (`SC-008`, ...); sending `code` is a 422.
+**201**. Audited as `SC_CREATED {"code", "title"}`.
+
+### `PATCH /api/admin/standard-changes/<id>`
+
+Any of `title`, `description` and `is_active`; none can be `null`.
+
+- Edits are audited as `SC_UPDATED`.
+- `is_active` changes are audited as `SC_DEACTIVATED` or `SC_REACTIVATED`.
+- **404** if there is no such entry.
+
+## Audit log (US9)
+
+**Admins only.** Read-only: there are no routes that change or delete entries.
+
+| Query | Rules |
+|---|---|
+| `q` | Up to 100 characters. Matches action, details, user name or request reference, ignoring case; matched literally |
+| `action` | One of the audit actions (see [`DATABASE.md`](DATABASE.md)) |
+| `from`, `to` | UK dates (`YYYY-MM-DD`), inclusive, converted to the UTC range for those London days. `to` must be the same as or after `from` |
+| `page`, `page_size` | As for change requests (list only) |
+
+### `GET /api/audit`
+
+Newest first, paged.
+
+```json
+{
+  "items": [
+    {
+      "id": 40,
+      "created_at": "2026-12-02T10:00:00Z",
+      "action": "CR_REJECTED",
+      "user": { "id": 2, "name": "Bob W" },
+      "change_request": { "id": 8, "reference": "CR-0008" },
+      "details": { "reference": "CR-0008", "comment": "Conflicts with the session policy." }
+    }
+  ],
+  "total": 63, "page": 1, "page_size": 25, "pages": 3
+}
+```
+
+### `GET /api/audit/export.csv`
+
+The same filters, without paging; all matching entries, newest first.
+
+- `text/csv` with `Content-Disposition: attachment; filename="audit-log-YYYY-MM-DD.csv"`
+  and `Cache-Control: no-store`.
+- Columns: `time_utc`, `user`, `action`, `change_request`, `details` (JSON).
+- A cell starting with `=`, `+`, `-`, `@`, tab or carriage return is prefixed
+  with `'`, so spreadsheets do not run it as a formula (CSV injection).
+- The export itself is audited as `AUDIT_EXPORTED {"rows", ...filters}`.

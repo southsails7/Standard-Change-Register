@@ -26,6 +26,10 @@ const CHARLIE = {
   email: "charlie.w@standardchangeregister.com",
   password: "Reviewer-demo-2",
 };
+const EVE = {
+  email: "eve.w@standardchangeregister.com",
+  password: "Admin-demo-1",
+};
 const DESKTOP = { width: 1280, height: 800 };
 const MOBILE = { width: 320, height: 640 }; // WCAG 1.4.10 reflow width
 
@@ -224,11 +228,85 @@ async function release004(page, shot) {
   await shot("review-queue-320px");
 }
 
+/** Phase 5: dashboard cards, filters, catalogue, admin pages, audit log. */
+async function release005(page, shot) {
+  await signIn(page, ALICE);
+  await page.goto("/requests");
+  await page.getByRole("list", { name: "Requests by status" }).waitFor();
+  await shot("dashboard-cards-and-filters");
+
+  await page
+    .getByRole("link", { name: /Pending review/ })
+    .first()
+    .click();
+  await page.getByText("match the filters").waitFor();
+  await shot("filtered-by-pending-review");
+
+  await page.goto("/requests?q=zzz");
+  await page.getByText("No change requests match the filters").waitFor();
+  await shot("no-matching-requests");
+
+  await page.goto("/catalogue");
+  await page
+    .getByRole("table", { name: "Standard change catalogue" })
+    .waitFor();
+  await shot("read-only-catalogue");
+
+  await page.setViewportSize(MOBILE);
+  await page.goto("/requests");
+  await page.getByRole("list", { name: "Requests by status" }).waitFor();
+  await shot("dashboard-320px");
+  await page.setViewportSize(DESKTOP);
+
+  await signOut(page);
+  await signIn(page, EVE);
+  await page.goto("/admin/products");
+  await page.getByRole("table", { name: "Products" }).waitFor();
+  await shot("admin-products");
+
+  await page.getByRole("button", { name: "Add a product" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await page.getByText("There is a problem").waitFor();
+  await shot("add-product-error-summary");
+  await page.getByLabel("Name").fill("case portal");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await page.getByText("already exists").waitFor();
+  await shot("duplicate-product-name");
+  await page.getByLabel("Name").fill("Payments");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await page.getByText("Payments was added.").waitFor();
+  await shot("product-added");
+
+  await page.goto("/admin/catalogue");
+  await page.getByRole("button", { name: "Deactivate SC-006" }).click();
+  await page.getByText("SC-006 was deactivated.").waitFor();
+  await shot("standard-change-deactivated");
+
+  await page.getByRole("button", { name: "Add a standard change" }).click();
+  await page.getByLabel("Title").fill("Log level change");
+  await page
+    .getByLabel("Description")
+    .fill(
+      "Raise or lower the log level of an existing service, with no code change.",
+    );
+  await shot("add-standard-change");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await page.getByText("SC-008 was added.").waitFor();
+
+  await page.goto("/admin/audit");
+  await page.getByRole("table", { name: /audit log entries/i }).waitFor();
+  await shot("audit-log");
+  await page.goto("/admin/audit?action=SC_DEACTIVATED");
+  await page.getByText(/entr(y|ies)$/).waitFor();
+  await shot("audit-log-filtered");
+}
+
 const RELEASES = {
   "phase-1": release001,
   "phase-2": release002,
   "phase-3": release003,
   "phase-4": release004,
+  "phase-5": release005,
 };
 
 async function main() {

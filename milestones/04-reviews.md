@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-07
 **Branch:** `feat/reviews`
-**Status:** Built and verified locally; awaiting review, commit and merge.
+**Status:** Merged and tagged `0.0.4`.
 **Before deploying, set `DEMO_REVIEWER2_PASSWORD` on Render** (see
 [`docs/CI_CD.md`](../docs/CI_CD.md)). Without it the seed fails on start-up.
 

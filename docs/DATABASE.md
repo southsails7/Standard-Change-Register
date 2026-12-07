@@ -102,7 +102,17 @@ Audit actions in use: `LOGIN_SUCCESS`, `LOGIN_FAILED`, `ACCOUNT_LOCKED`,
 `LOGOUT`, `CR_CREATED`, `CR_UPDATED`, `CR_SUBMITTED`, `CR_AUTO_APPROVED`,
 `CR_SENT_FOR_REVIEW`, `CR_APPROVED`, `CR_REJECTED`, `CR_IMPLEMENTED`,
 `REVIEW_BLOCKED`, `PRODUCT_CREATED`, `PRODUCT_UPDATED`, `PRODUCT_DEACTIVATED`,
-`SC_CREATED`, `SC_UPDATED`, `SC_DEACTIVATED`.
+`PRODUCT_REACTIVATED`, `SC_CREATED`, `SC_UPDATED`, `SC_DEACTIVATED`,
+`SC_REACTIVATED` and `AUDIT_EXPORTED`.
+
+Phase 5 added the last three. `action` has no CHECK constraint (the list is
+enforced by the `AuditAction` enum in code), so adding actions needs **no
+migration**. Phase 5 made no schema changes.
+
+The audit log screen reads through a separate `AuditLogReader`
+(`SqlAlchemyAuditLogReader`); the writer, `AuditRepository`, can only insert.
+Search uses `LIKE` with `%` and `_` escaped (`escape_like`), so user input is
+always matched literally.
 
 ### Constraint naming
 

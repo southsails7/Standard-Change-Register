@@ -13,11 +13,12 @@ from app.models.enums import Role
 from app.schemas.change_requests import (
     ChangeRequestCreate,
     ChangeRequestDetailResponse,
+    ChangeRequestQuery,
     ChangeRequestResponse,
     ChangeRequestUpdate,
     ReviewResponse,
 )
-from app.schemas.common import PageQuery, PageResponse
+from app.schemas.common import PageResponse
 from app.services.change_request_service import ChangeRequestDetail
 
 change_requests_bp = Blueprint(
@@ -41,10 +42,10 @@ def detail_response(detail: ChangeRequestDetail, status: int = 200):
 @change_requests_bp.get("")
 @login_required
 def list_change_requests():
-    """Newest first; engineers see their own, reviewers and admins see all."""
-    query = parse_query(PageQuery)
+    """Newest first, filtered; engineers see their own, others see all."""
+    query = parse_query(ChangeRequestQuery)
     page = get_services().change_requests.list_for(
-        current_actor(), query.to_page_request()
+        current_actor(), query.to_page_request(), query.to_filters()
     )
     return json_response(
         PageResponse[ChangeRequestResponse].from_page(page, ChangeRequestResponse)
