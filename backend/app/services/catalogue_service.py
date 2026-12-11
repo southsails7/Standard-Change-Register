@@ -10,7 +10,7 @@ import logging
 from typing import ClassVar, Protocol
 
 from app.auth.identity import AuthenticatedUser
-from app.exceptions import ConflictError, NotFoundError
+from app.exceptions import ConflictError, DuplicateError
 from app.models import Product, StandardChange
 from app.models.enums import AuditAction
 from app.repositories.base import UnitOfWork
@@ -24,7 +24,8 @@ from app.schemas.catalogue import (
     StandardChangeUpdate,
 )
 from app.services.audit_service import AuditService
-from app.services.references import standard_change_code
+from app.services.lookups import require_found
+from app.services.references import save_with_next_number, standard_change_code
 
 logger = logging.getLogger(__name__)
 
@@ -65,26 +66,32 @@ class CatalogueService:
         return self._products.list_all()
 
     def create_product(self, actor: AuthenticatedUser, data: ProductCreate) -> Product:
+        """Names are unique ignoring case. The check gives a friendly 409; the
+        database index catches two requests adding the same name at once."""
         self._require_unique_name(data.name)
-        product = self._products.add(
-            Product(name=data.name, description=data.description, is_active=True)
-        )
-        self._audit.record(
-            AuditAction.PRODUCT_CREATED, actor.id, details={"product": product.name}
-        )
-        self._uow.commit()
+        try:
+            product = self._products.add(
+                Product(name=data.name, description=data.description, is_active=True)
+            )
+            self._audit.record(
+                AuditAction.PRODUCT_CREATED, actor.id, details={"product": product.name}
+            )
+            self._uow.commit()
+        except DuplicateError as error:
+            raise _name_taken(data.name) from error
         logger.info("Product %r created by user %s", product.name, actor.id)
         return product
 
     def update_product(
         self, actor: AuthenticatedUser, product_id: int, data: ProductUpdate
     ) -> Product:
-        product = self._products.get(product_id)
-        if product is None:
-            raise NotFoundError("Product not found.")
+        product = require_found(self._products.get(product_id), "Product")
         if "name" in data.model_fields_set and data.name is not None:
             self._require_unique_name(data.name, ignore_id=product.id)
-        self._apply(actor, product, data)
+        try:
+            self._apply(actor, product, data)
+        except DuplicateError as error:
+            raise _name_taken(data.name or product.name) from error
         return product
 
     def all_standard_changes(self) -> list[StandardChange]:
@@ -94,15 +101,17 @@ class CatalogueService:
         self, actor: AuthenticatedUser, data: StandardChangeCreate
     ) -> StandardChange:
         """Codes are generated (SC-008, ...) and never reused."""
-        code = standard_change_code(self._standard_changes.highest_code_number() + 1)
-        entry = self._standard_changes.add(
-            StandardChange(
-                code=code,
-                title=data.title,
-                description=data.description,
-                is_active=True,
-                created_by=actor.id,
-            )
+        entry = save_with_next_number(
+            self._standard_changes.highest_code_number,
+            lambda number: self._standard_changes.add(
+                StandardChange(
+                    code=standard_change_code(number),
+                    title=data.title,
+                    description=data.description,
+                    is_active=True,
+                    created_by=actor.id,
+                )
+            ),
         )
         self._audit.record(
             AuditAction.SC_CREATED,
@@ -116,9 +125,7 @@ class CatalogueService:
     def update_standard_change(
         self, actor: AuthenticatedUser, entry_id: int, data: StandardChangeUpdate
     ) -> StandardChange:
-        entry = self._standard_changes.get(entry_id)
-        if entry is None:
-            raise NotFoundError("Standard change not found.")
+        entry = require_found(self._standard_changes.get(entry_id), "Standard change")
         self._apply(actor, entry, data)
         return entry
 
@@ -156,4 +163,8 @@ class CatalogueService:
     def _require_unique_name(self, name: str, ignore_id: int | None = None) -> None:
         existing = self._products.get_by_name(name)
         if existing is not None and existing.id != ignore_id:
-            raise ConflictError(f"A product called {existing.name} already exists.")
+            raise _name_taken(existing.name)
+
+
+def _name_taken(name: str) -> ConflictError:
+    return ConflictError(f"A product called {name} already exists.")

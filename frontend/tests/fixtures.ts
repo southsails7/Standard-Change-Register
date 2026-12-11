@@ -1,6 +1,7 @@
 // Test data shaped like the API's responses.
 import type { Product, StandardChange } from "../src/api/catalogue";
-import type { ChangeRequest, ChangeRequestDetail, Page } from "../src/api/changeRequests";
+import type { ChangeRequest, ChangeRequestDetail } from "../src/api/changeRequests";
+import type { Page } from "../src/api/client";
 import { todayInLondon } from "../src/utils/dates";
 
 export const REVIEWER = {

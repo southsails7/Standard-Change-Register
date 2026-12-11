@@ -25,7 +25,9 @@ def list_audit_entries():
     query = parse_query(AuditPageQuery)
     page = get_services().audit_log.search(query.to_search(), query.to_page_request())
     return json_response(
-        PageResponse[AuditEntryResponse].from_page(page, AuditEntryResponse)
+        PageResponse[AuditEntryResponse].from_page(
+            page, AuditEntryResponse.model_validate
+        )
     )
 
 

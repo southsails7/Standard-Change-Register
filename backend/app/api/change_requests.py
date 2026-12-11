@@ -48,7 +48,9 @@ def list_change_requests():
         current_actor(), query.to_page_request(), query.to_filters()
     )
     return json_response(
-        PageResponse[ChangeRequestResponse].from_page(page, ChangeRequestResponse)
+        PageResponse[ChangeRequestResponse].from_page(
+            page, ChangeRequestResponse.model_validate
+        )
     )
 
 

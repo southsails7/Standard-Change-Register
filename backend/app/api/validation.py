@@ -7,11 +7,13 @@ from typing import Any, TypeVar
 from flask import request
 from pydantic import BaseModel, ValidationError
 
-from app.exceptions import BadRequestError, ValidationFailedError
+from app.exceptions import (
+    VALIDATION_MESSAGE,
+    BadRequestError,
+    ValidationFailedError,
+)
 
 SchemaT = TypeVar("SchemaT", bound=BaseModel)
-
-VALIDATION_MESSAGE = "There is a problem with the information you entered."
 
 
 def parse_body(schema: type[SchemaT]) -> SchemaT:

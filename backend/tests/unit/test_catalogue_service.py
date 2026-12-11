@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import pytest
 
 from app.auth.identity import AuthenticatedUser
-from app.exceptions import ConflictError, NotFoundError
+from app.exceptions import ConflictError, DuplicateError, NotFoundError
 from app.models.enums import Role
 from app.schemas.catalogue import (
     ProductCreate,
@@ -209,3 +209,55 @@ def test_product_update_needs_a_real_change(body: dict) -> None:
 def test_standard_change_needs_a_description() -> None:
     with pytest.raises(ValueError):
         StandardChangeCreate(title="Log level change", description="")
+
+
+# --- clashes the service's own checks cannot see (two admins at once) ----------
+def fail_commit(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
+    def commit() -> None:
+        raise DuplicateError("taken")
+
+    monkeypatch.setattr(harness.uow, "commit", commit)
+
+
+def test_a_product_added_at_the_same_moment_is_a_friendly_conflict(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fail_commit(harness, monkeypatch)
+
+    with pytest.raises(ConflictError, match="A product called Payments already"):
+        harness.service.create_product(EVE, ProductCreate(name="Payments"))
+
+
+def test_a_rename_that_loses_a_race_is_a_friendly_conflict(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fail_commit(harness, monkeypatch)
+
+    with pytest.raises(ConflictError, match="A product called Payments already"):
+        harness.service.update_product(EVE, 1, ProductUpdate(name="Payments"))
+
+
+def test_a_code_taken_by_a_rival_is_retried(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real_add = harness.catalogue.add
+    clashed = False
+
+    def add(entity):
+        nonlocal clashed
+        if clashed:
+            return real_add(entity)
+        clashed = True
+        real_add(make_standard_change(code=entity.code))  # the rival
+        raise DuplicateError("taken")
+
+    monkeypatch.setattr(harness.catalogue, "add", add)
+
+    entry = harness.service.create_standard_change(
+        EVE,
+        StandardChangeCreate(
+            title="Log level change", description="Raise or lower a log level."
+        ),
+    )
+
+    assert entry.code == "SC-009"  # SC-008 went to the rival

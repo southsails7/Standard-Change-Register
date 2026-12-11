@@ -1,4 +1,4 @@
-import { apiGet } from "./client";
+import { apiGetItems } from "./client";
 
 export interface Product {
   id: number;
@@ -13,14 +13,10 @@ export interface StandardChange {
   description: string | null;
 }
 
-interface ListResponse<T> {
-  items: T[];
+export function listProducts() {
+  return apiGetItems<Product>("/api/products");
 }
 
-export async function listProducts(): Promise<Product[]> {
-  return (await apiGet<ListResponse<Product>>("/api/products")).items;
-}
-
-export async function listStandardChanges(): Promise<StandardChange[]> {
-  return (await apiGet<ListResponse<StandardChange>>("/api/standard-changes")).items;
+export function listStandardChanges() {
+  return apiGetItems<StandardChange>("/api/standard-changes");
 }

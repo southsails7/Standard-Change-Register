@@ -36,13 +36,7 @@ def review_queue():
     query = parse_query(PageQuery)
     page = get_services().reviews.queue(current_actor(), query.to_page_request())
     return json_response(
-        PageResponse[QueueItemResponse](
-            items=[queue_item_response(item) for item in page.items],
-            total=page.total,
-            page=page.page,
-            page_size=page.page_size,
-            pages=page.pages,
-        )
+        PageResponse[QueueItemResponse].from_page(page, queue_item_response)
     )
 
 

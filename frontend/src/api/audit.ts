@@ -1,5 +1,4 @@
-import type { Page } from "./changeRequests";
-import { apiGet } from "./client";
+import { apiGet, queryString, type Page } from "./client";
 
 export interface AuditEntry {
   id: number;
@@ -20,7 +19,8 @@ export interface AuditFilters {
 
 export const NO_AUDIT_FILTERS: AuditFilters = { q: "", action: "", from: "", to: "" };
 
-/** Every action the audit log records, for the filter (matches the server). */
+/** Every action the audit log records, for the filter. Must match the server's
+ *  AuditAction: backend/tests/unit/test_frontend_contract.py checks it. */
 export const AUDIT_ACTIONS = [
   "LOGIN_SUCCESS",
   "LOGIN_FAILED",
@@ -46,24 +46,14 @@ export const AUDIT_ACTIONS = [
   "AUDIT_EXPORTED",
 ] as const;
 
-function filterParams(filters: AuditFilters): URLSearchParams {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(filters)) {
-    if (value !== "") params.set(key, value);
-  }
-  return params;
-}
-
 export function listAuditEntries(page: number, pageSize: number, filters: AuditFilters) {
-  const params = filterParams(filters);
-  params.set("page", String(page));
-  params.set("page_size", String(pageSize));
-  return apiGet<Page<AuditEntry>>(`/api/audit?${params.toString()}`);
+  const query = queryString({ ...filters, page, page_size: pageSize });
+  return apiGet<Page<AuditEntry>>(`/api/audit?${query}`);
 }
 
 /** Link for downloading the matching entries as CSV (a plain GET, so the
  *  browser handles the download and the session cookie). */
 export function auditExportUrl(filters: AuditFilters): string {
-  const query = filterParams(filters).toString();
+  const query = queryString({ ...filters });
   return `/api/audit/export.csv${query ? `?${query}` : ""}`;
 }

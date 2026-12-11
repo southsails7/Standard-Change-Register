@@ -1,4 +1,4 @@
-import { apiGet, apiPatch, apiPost } from "./client";
+import { apiGet, apiPatch, apiPost, queryString, type Page } from "./client";
 
 export type ChangeStatus =
   | "draft"
@@ -53,14 +53,6 @@ export interface ChangeRequestDetail extends ChangeRequest {
   actions: ChangeAction[];
 }
 
-export interface Page<T> {
-  items: T[];
-  total: number;
-  page: number;
-  page_size: number;
-  pages: number;
-}
-
 /** Body for creating a request; `standard_change_id: null` is "Something else". */
 export interface ChangeRequestInput {
   product_id: number;
@@ -95,11 +87,7 @@ export function listQuery(
   pageSize: number,
   filters: ChangeRequestFilters = NO_FILTERS,
 ): string {
-  const params = new URLSearchParams({ page: String(page), page_size: String(pageSize) });
-  for (const [key, value] of Object.entries(filters)) {
-    if (value !== "") params.set(key, value);
-  }
-  return params.toString();
+  return queryString({ page, page_size: pageSize, ...filters });
 }
 
 /** One page of change requests, newest first (scoped by role on the server). */

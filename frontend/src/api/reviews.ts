@@ -1,5 +1,5 @@
-import type { ChangeRequest, ChangeRequestDetail, Page } from "./changeRequests";
-import { apiGet, apiPost } from "./client";
+import type { ChangeRequest, ChangeRequestDetail } from "./changeRequests";
+import { apiGet, apiPost, queryString, type Page } from "./client";
 
 export type Decision = "approved" | "rejected";
 
@@ -15,7 +15,9 @@ export interface DecisionInput {
 }
 
 export function getReviewQueue(page: number, pageSize: number) {
-  return apiGet<Page<QueueItem>>(`/api/reviews/queue?page=${page}&page_size=${pageSize}`);
+  return apiGet<Page<QueueItem>>(
+    `/api/reviews/queue?${queryString({ page, page_size: pageSize })}`,
+  );
 }
 
 /** Approve or reject; returns the updated request with its reviews. */

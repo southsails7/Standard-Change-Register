@@ -212,7 +212,7 @@ and consequences. Entries that differ from the design artefacts are marked
 
 ## D30. References generated as the highest number plus one
 
-- **Decision:** The next `CR-` number is the highest number used so far, plus one. The repository reads it with `MAX(CAST(SUBSTR(reference, 4) AS INTEGER))`, which works on SQLite and Postgres. Change requests are never deleted, so numbers are never reused, and the UNIQUE constraint on `reference` is the backstop if two engineers create a request at the same moment.
+- **Decision:** The next `CR-` number is the highest number used so far, plus one. The repository reads it with `MAX(CAST(SUBSTR(reference, 4) AS INTEGER))`, which works on SQLite and Postgres. Change requests are never deleted, so numbers are never reused, and the UNIQUE constraint on `reference` is the backstop if two engineers create a request at the same moment (D50 makes that backstop retry instead of failing with 500).
 - **Alternatives:** Deriving the reference from the row ID after insert. That needs a second write and a temporary value for the NOT NULL column.
 
 ## D31. Change request front end in Phase 3
@@ -378,3 +378,13 @@ and consequences. Entries that differ from the design artefacts are marked
 - **Decision (front end):** `DataTable` (column definitions, selection, 1-based paging), `PageHeader`, `QueryStatus`, `EmptyState` and the `positiveInt`/`pluralise` helpers replace markup copied across five pages. File header comments were removed, except three that record a decision.
 - **Alternatives:** A `Workflow` class of static methods (no better than the module of functions); moving workflow checks into the model (would make models raise HTTP-flavoured conflict errors).
 - **Consequences:** A new list page is a column definition plus `DataTable`, and it inherits the WCAG 1.4.10 scrolling and labelled-table behaviour. New unit tests cover the policy and the shared components.
+
+## D50. Unique clashes are 409s, and generated numbers are retried
+
+- **Context:** D30's backstop worked, but badly. Gunicorn runs 2 workers with 4 threads each, so two requests can read the same highest number. The second insert then broke the UNIQUE constraint, nothing caught the `IntegrityError`, and the user saw a generic 500. Product names had the same gap: the service's case-insensitive check and the insert are separate steps, and the database's UNIQUE on `name` is case-sensitive, so two admins could add "Payments" and "payments" at once.
+- **Decision:**
+  - `SqlAlchemyRepository.add` and `SqlAlchemyUnitOfWork.commit` turn a unique-constraint failure (SQLite `SQLITE_CONSTRAINT_UNIQUE`, Postgres `23505`) into `DuplicateError`, a `ConflictError` (409), after rolling back. Other integrity errors (a missing foreign key, a CHECK) are bugs and still reach the 500 handler.
+  - `save_with_next_number()` (`app/services/references.py`) gives CR references and SC codes up to three tries, reading the highest number again after each clash. A third clash goes to the user as 409 ("please try again").
+  - Migration `0002` adds a unique index on `lower(name)` to `products`. `CatalogueService` turns a clash at insert or commit into its usual message, "A product called … already exists."
+- **Alternatives:** A database sequence for references (Postgres only; SQLite has none). Serialising creates with a lock (needs SQLite `BEGIN IMMEDIATE` or Postgres advisory locks, and different code for each). A savepoint per insert (pysqlite's transaction handling makes SAVEPOINT unreliable).
+- **Consequences:** `tests/integration/test_duplicates.py` replays the race with two real sessions. Alembic cannot compare expression indexes on SQLite, so that file also checks the migration creates the index.
