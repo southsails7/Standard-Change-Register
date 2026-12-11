@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-#: The summary shown above field errors, whoever finds them (schema or service).
 VALIDATION_MESSAGE = "There is a problem with the information you entered."
 
 
@@ -54,9 +53,7 @@ class ConflictError(AppError):
 
 
 class DuplicateError(ConflictError):
-    """Saving would break a unique rule in the database, usually because
-    another request saved the same value a moment earlier. The transaction
-    has already been rolled back."""
+    pass
 
 
 class AccountLockedError(AppError):

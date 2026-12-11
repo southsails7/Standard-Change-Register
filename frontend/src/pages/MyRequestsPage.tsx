@@ -4,15 +4,12 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { Link as RouterLink, useSearchParams } from "react-router";
 
-import type { ChangeRequest } from "../api/changeRequests";
+import type { ChangeRequest, ChangeRequestFilters } from "../api/changeRequests";
+import { queryString } from "../api/client";
 import { CAN_RAISE } from "../auth/roles";
 import { useCurrentUser } from "../auth/useAuth";
 import { FilterBar } from "../changeRequests/FilterBar";
-import {
-  filtersFromParams,
-  hasFilters,
-  paramsFromFilters,
-} from "../changeRequests/filters";
+import { filtersFromParams } from "../changeRequests/filters";
 import {
   useChangeRequests,
   useDashboardCounts,
@@ -25,6 +22,7 @@ import { PageLayout } from "../components/PageLayout";
 import { EmptyState, QueryStatus } from "../components/QueryState";
 import { StatusChip } from "../components/StatusChip";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { hasValues } from "../hooks/useFilterDraft";
 import { formatDate } from "../utils/dates";
 import { pluralise, positiveInt } from "../utils/numbers";
 
@@ -67,13 +65,16 @@ export function MyRequestsPage() {
   const page = positiveInt(params.get("page")) ?? 1;
   const pageSize = positiveInt(params.get("page_size")) ?? 20;
   const filters = filtersFromParams(params);
-  const filtered = hasFilters(filters);
+  const filtered = hasValues(filters);
   const { data, isPending, error } = useChangeRequests(page, pageSize, filters);
   const counts = useDashboardCounts();
   const products = useProducts();
 
-  const goTo = (nextPage: number, nextSize = pageSize) =>
-    setParams({ ...paramsFromFilters(filters, nextSize), page: String(nextPage) });
+  const goTo = (
+    nextPage: number,
+    nextSize = pageSize,
+    nextFilters: ChangeRequestFilters = filters,
+  ) => setParams(queryString({ page: nextPage, page_size: nextSize, ...nextFilters }));
 
   return (
     <PageLayout maxWidth="lg">
@@ -96,7 +97,7 @@ export function MyRequestsPage() {
           key={params.toString()}
           filters={filters}
           products={products.data ?? []}
-          onApply={(next) => setParams(paramsFromFilters(next, pageSize))}
+          onApply={(next) => goTo(1, pageSize, next)}
         />
 
         <QueryStatus isPending={isPending} error={error} />

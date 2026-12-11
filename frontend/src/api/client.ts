@@ -20,6 +20,10 @@ export class ApiError extends Error {
   }
 }
 
+export function isValidationError(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.status === 422;
+}
+
 type Method = "GET" | "POST" | "PATCH";
 
 const NETWORK_ERROR: ApiErrorBody = {
@@ -104,7 +108,6 @@ export function apiGet<T>(path: string): Promise<T> {
   return send<T>("GET", path);
 }
 
-/** One page of results, as every paginated endpoint returns it. */
 export interface Page<T> {
   items: T[];
   total: number;
@@ -113,12 +116,10 @@ export interface Page<T> {
   pages: number;
 }
 
-/** GETs an unpaged list endpoint (`{"items": [...]}`) and returns the items. */
 export async function apiGetItems<T>(path: string): Promise<T[]> {
   return (await apiGet<{ items: T[] }>(path)).items;
 }
 
-/** Builds a query string, leaving out empty values (a filter that is not set). */
 export function queryString(params: Record<string, string | number>): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {

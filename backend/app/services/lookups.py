@@ -1,5 +1,3 @@
-"""Fetching a row a request names, or answering 404."""
-
 from __future__ import annotations
 
 from typing import TypeVar
@@ -12,7 +10,6 @@ FoundT = TypeVar("FoundT")
 
 
 def require_found(entity: FoundT | None, name: str) -> FoundT:
-    """Return ``entity``, or raise ``NotFoundError`` ("Product not found.")."""
     if entity is None:
         raise NotFoundError(f"{name} not found.")
     return entity

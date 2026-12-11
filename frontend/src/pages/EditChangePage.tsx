@@ -5,8 +5,9 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { Link as RouterLink } from "react-router";
 
+import { useCurrentUser } from "../auth/useAuth";
 import { ChangeRequestForm } from "../changeRequests/ChangeRequestForm";
-import { valuesFromDetail } from "../changeRequests/formValues";
+import { draftKey, valuesFromDetail } from "../changeRequests/formValues";
 import {
   useChangeRequest,
   useProducts,
@@ -23,8 +24,10 @@ export function EditChangePage({ id }: { id: number }) {
   const change = useChangeRequest(id);
   const products = useProducts();
   const standardChanges = useStandardChanges();
+  const { data: user } = useCurrentUser();
   const update = useUpdateChangeRequest(id);
-  const flow = useSaveFlow(update.mutateAsync, update.isPending);
+  const key = user ? draftKey(user.id, id) : undefined;
+  const flow = useSaveFlow(update.mutateAsync, update.isPending, key);
 
   const loadError = change.error ?? products.error ?? standardChanges.error;
   const ready = change.data && products.data && standardChanges.data;
@@ -64,6 +67,7 @@ export function EditChangePage({ id }: { id: number }) {
               onSave={flow.save}
               saving={flow.saving}
               serverErrors={flow.serverErrors}
+              draft={key ? { key, version: change.data.updated_at } : undefined}
             />
           </Paper>
         ) : null}

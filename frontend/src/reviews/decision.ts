@@ -1,10 +1,8 @@
 import { z } from "zod";
 
 import type { ChangeRequestDetail } from "../api/changeRequests";
+import { COMMENT_MAX, COMMENT_MIN } from "../api/limits";
 import type { DecisionInput } from "../api/reviews";
-
-export const COMMENT_MIN = 10;
-export const COMMENT_MAX = 1000;
 
 export const decisionSchema = z
   .object({

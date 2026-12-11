@@ -1,31 +1,31 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
 
-import { ApiError } from "../api/client";
+import { isValidationError } from "../api/client";
 import type { ChangeRequestDetail } from "../api/changeRequests";
 import type { NoticeState } from "../components/NavigationNotice";
+import { useNotify } from "../hooks/useNotify";
+import { clearDraft } from "../utils/drafts";
 import { toInput, type ChangeRequestFormValues, type SaveIntent } from "./formValues";
 import { useSubmitChangeRequest } from "./hooks";
 import { savedMessage, submittedMessage } from "./messages";
 
 type SaveRequest = (body: ReturnType<typeof toInput>) => Promise<ChangeRequestDetail>;
 
-export function useSaveFlow(saveRequest: SaveRequest, isSaving: boolean) {
-  const navigate = useNavigate();
+export function useSaveFlow(
+  saveRequest: SaveRequest,
+  isSaving: boolean,
+  draftKey?: string,
+) {
+  const notify = useNotify();
   const submit = useSubmitChangeRequest();
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const open = (change: ChangeRequestDetail, state: NoticeState) =>
-    navigate(`/requests/${change.id}`, { state });
-
-  const handleError = (error: Error) => {
-    if (error instanceof ApiError && error.status === 422 && error.fields) {
-      setServerErrors(error.fields);
-      return;
-    }
-    setErrorMessage(error.message);
-  };
+  const open = (
+    change: ChangeRequestDetail,
+    notice: string,
+    severity?: NoticeState["severity"],
+  ) => notify(notice, { to: `/requests/${change.id}`, push: true, severity });
 
   const save = async (values: ChangeRequestFormValues, intent: SaveIntent) => {
     setServerErrors({});
@@ -34,24 +34,27 @@ export function useSaveFlow(saveRequest: SaveRequest, isSaving: boolean) {
     try {
       saved = await saveRequest(toInput(values));
     } catch (error) {
-      handleError(error as Error);
+      if (isValidationError(error)) setServerErrors(error.fields);
+      else setErrorMessage((error as Error).message);
       return;
     }
+    if (draftKey) clearDraft(draftKey);
     if (intent === "draft") {
-      open(saved, { notice: savedMessage(saved) });
+      open(saved, savedMessage(saved));
       return;
     }
     let submitted: ChangeRequestDetail;
     try {
       submitted = await submit.mutateAsync(saved.id);
     } catch (error) {
-      open(saved, {
-        notice: `${saved.reference} was saved as a draft but could not be submitted: ${(error as Error).message}`,
-        severity: "error",
-      });
+      open(
+        saved,
+        `${saved.reference} was saved as a draft but could not be submitted: ${(error as Error).message}`,
+        "error",
+      );
       return;
     }
-    open(submitted, { notice: submittedMessage(submitted) });
+    open(submitted, submittedMessage(submitted));
   };
 
   return {

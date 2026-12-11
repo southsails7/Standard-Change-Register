@@ -6,16 +6,16 @@ import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import { Link as RouterLink, useNavigate, useSearchParams } from "react-router";
 
-import { ApiError } from "../api/client";
+import { isValidationError } from "../api/client";
 import type { QueueItem } from "../api/reviews";
 import { ChangeSummary } from "../changeRequests/ChangeSummary";
 import { useChangeRequest } from "../changeRequests/hooks";
 import { DataTable, type Column } from "../components/DataTable";
-import type { NoticeState } from "../components/NavigationNotice";
 import { PageHeader } from "../components/PageHeader";
 import { PageLayout } from "../components/PageLayout";
 import { EmptyState, QueryStatus } from "../components/QueryState";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { useNotify } from "../hooks/useNotify";
 import {
   decidedMessage,
   toDecisionInput,
@@ -89,16 +89,12 @@ function DecisionPanel({
     decide.mutate(toDecisionInput(values), {
       onSuccess: (result) => onDecided(decidedMessage(result)),
       onError: (failure) => {
-        if (failure instanceof ApiError && failure.status === 422) {
-          setServerErrors(failure.fields);
-        }
+        if (isValidationError(failure)) setServerErrors(failure.fields);
       },
     });
   };
   const refusal =
-    decide.error && !(decide.error instanceof ApiError && decide.error.status === 422)
-      ? decide.error.message
-      : null;
+    decide.error && !isValidationError(decide.error) ? decide.error.message : null;
 
   return (
     <Paper
@@ -151,6 +147,7 @@ function DecisionPanel({
 export function ReviewQueuePage() {
   useDocumentTitle("Review queue");
   const navigate = useNavigate();
+  const notify = useNotify();
   const [params] = useSearchParams();
   const page = positiveInt(params.get("page")) ?? 1;
   const selectedId = positiveInt(params.get("id"));
@@ -158,10 +155,7 @@ export function ReviewQueuePage() {
 
   const linkFor = (id: number) => `/review?page=${page}&id=${id}`;
   // Close the panel and announce the decision (US10).
-  const onDecided = (notice: string) => {
-    const state: NoticeState = { notice };
-    navigate(`/review?page=${page}`, { replace: true, state });
-  };
+  const onDecided = (notice: string) => notify(notice, { to: `/review?page=${page}` });
 
   return (
     <PageLayout maxWidth="lg">

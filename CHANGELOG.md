@@ -4,11 +4,32 @@ All notable changes to the Standard Change Register are recorded here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-Until 1.0.0 the API and database schema may change between minor versions.
+From 1.0.0, a change that breaks the API or database schema needs a new
+major version.
 Each phase's details are in [`milestones/`](milestones/), and the reasons for
 each design choice are in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-11
+
+### Added
+
+- Unsaved work on the raise and edit forms is kept in the browser tab. If the
+  session times out, signing in again brings the form back as it was, with a
+  "Discard unsaved changes" button. Saving or signing out deletes it (D51).
+- `backend/tests/unit/test_frontend_contract.py` also fails if the front
+  end's field length limits drift from the back end's.
+
+### Changed
+
+- **Refactor, no change in behaviour** (D52): field length limits live in
+  `api/limits.ts`; error summaries and 422 handling share
+  `components/fieldErrors.ts`; both filter bars share `useFilterDraft` and
+  `FilterPanel`; `useNotify` replaces five copies of navigate-with-a-notice;
+  `ManagedList` is typed by its input instead of casting.
+- "Clear filters" on the audit log appears only once a filter is set, as on
+  the change request list.
+
+## [0.0.9] - 2026-12-11
 
 ### Added
 
@@ -327,7 +348,8 @@ See [milestone 1](milestones/01-repo-scaffold-ci-skeleton-hello-world.md).
   - CD: pushes the image to GHCR, deploys to Render and runs a smoke test.
 - Pre-commit hooks for black, flake8, ESLint, Prettier and `tsc`.
 
-[Unreleased]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.8...HEAD
+[1.0.0]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.9...1.0.0
+[0.0.9]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.8...0.0.9
 [0.0.8]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.7...0.0.8
 [0.0.7]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.6...0.0.7
 [0.0.6]: https://github.com/southsails7/Standard-Change-Register/compare/0.0.5...0.0.6

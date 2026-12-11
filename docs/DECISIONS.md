@@ -388,3 +388,20 @@ and consequences. Entries that differ from the design artefacts are marked
   - Migration `0002` adds a unique index on `lower(name)` to `products`. `CatalogueService` turns a clash at insert or commit into its usual message, "A product called … already exists."
 - **Alternatives:** A database sequence for references (Postgres only; SQLite has none). Serialising creates with a lock (needs SQLite `BEGIN IMMEDIATE` or Postgres advisory locks, and different code for each). A savepoint per insert (pysqlite's transaction handling makes SAVEPOINT unreliable).
 - **Consequences:** `tests/integration/test_duplicates.py` replays the race with two real sessions. Alembic cannot compare expression indexes on SQLite, so that file also checks the migration creates the index.
+
+## D51. Unsaved form work survives a session timeout
+
+- **Context:** Sessions end after 30 minutes idle (US1). An engineer who took longer than that to write a description lost it: saving got a 401, the app went to the sign-in page, and the form came back empty.
+- **Decision:**
+  - The raise and edit forms copy their values to `sessionStorage` as they change (`utils/drafts.ts`), keyed by user and by request (`change-request:<user>:<id or new>`). Values that match the form's starting values are not kept.
+  - An edit draft records the request's `updated_at`, and is dropped if the request has changed since.
+  - When a form opens with kept values it says "Your unsaved changes have been restored." and offers "Discard unsaved changes".
+  - A successful save deletes the draft. Signing out deletes every draft; a timeout does not, so the user can carry on after signing in again.
+- **Alternatives:** `localStorage` (would outlive the tab and could be read by the next person on a shared computer). Saving drafts on the server (a new table and endpoint for something the browser can hold). Warning before the session expires (still loses work if the user is away).
+- **Consequences:** Drafts never leave the browser and end with the tab. Storage that is full or blocked is ignored, so the form still works without it.
+
+## D52. Front-end refactor: shared limits, field errors and filter bars
+
+- **Context:** Field length limits were written twice, on the server and in each form's schema. Four forms repeated the same error summary and 422 handling, and the two filter bars were near copies.
+- **Decision:** `api/limits.ts` holds every limit, and `test_frontend_contract.py` compares it with the Pydantic schema constants. `components/fieldErrors.ts` turns form errors into the summary and shows a 422's field messages. `useFilterDraft` and `FilterPanel` back both filter bars, trimming values and checking the date range. `useNotify` navigates with a confirmation. Catalogue and audit query keys are named once.
+- **Consequences:** A changed limit fails a test until both sides agree. A new filtered list needs only its fields.

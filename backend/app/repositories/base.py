@@ -53,8 +53,6 @@ class SqlAlchemyRepository(Generic[ModelT]):
         return self._session_provider()
 
     def add(self, entity: ModelT) -> ModelT:
-        """Insert now (flush), so a clash with a unique rule raises
-        ``DuplicateError`` here rather than at commit."""
         self._session.add(entity)
         with duplicates_as_errors(self._session):
             self._session.flush()
@@ -66,13 +64,11 @@ class SqlAlchemyRepository(Generic[ModelT]):
 
 
 DUPLICATE_MESSAGE = "Someone else saved the same thing just now. Please try again."
+PG_UNIQUE_VIOLATION = "23505"
 
 
 @contextmanager
 def duplicates_as_errors(session: Session) -> Iterator[None]:
-    """Turn a unique-constraint failure into ``DuplicateError`` (409, not
-    500), rolling back first so the session can be used again. Other
-    integrity errors are bugs and are left alone."""
     try:
         yield
     except IntegrityError as error:
@@ -88,7 +84,7 @@ def _is_unique_violation(error: IntegrityError) -> bool:
         driver_error, "pgcode", None
     )
     if sqlstate is not None:
-        return bool(sqlstate == "23505")  # Postgres unique_violation
+        return bool(sqlstate == PG_UNIQUE_VIOLATION)
     return getattr(driver_error, "sqlite_errorname", "") in (
         "SQLITE_CONSTRAINT_UNIQUE",
         "SQLITE_CONSTRAINT_PRIMARYKEY",
@@ -98,8 +94,5 @@ def _is_unique_violation(error: IntegrityError) -> bool:
 def highest_number(
     session: Session, column: InstrumentedAttribute[str], prefix: str
 ) -> int:
-    """The largest number after ``prefix`` in ``column`` ("CR-0012" → 12), or 0
-    if there are no rows. Compared as integers, so "CR-10000" beats "CR-9999".
-    Works on SQLite and Postgres."""
     number = cast(func.substr(column, len(prefix) + 1), Integer)
     return session.scalar(select(func.max(number))) or 0

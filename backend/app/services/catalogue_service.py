@@ -66,8 +66,6 @@ class CatalogueService:
         return self._products.list_all()
 
     def create_product(self, actor: AuthenticatedUser, data: ProductCreate) -> Product:
-        """Names are unique ignoring case. The check gives a friendly 409; the
-        database index catches two requests adding the same name at once."""
         self._require_unique_name(data.name)
         try:
             product = self._products.add(

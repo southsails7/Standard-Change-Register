@@ -2,9 +2,11 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
+import { draftKey, EMPTY_FORM, isFormValues } from "../src/changeRequests/formValues";
 import { AppRoutes } from "../src/routes/AppRoutes";
+import { loadDraft, saveDraft } from "../src/utils/drafts";
 import { ADMIN, CATALOGUE_ROUTES, daysFromToday, makeDetail, REVIEWER } from "./fixtures";
-import { ENGINEER, mockApi, type MockHandler } from "./mockApi";
+import { ENGINEER, mockApi, SIGNED_OUT, type MockHandler } from "./mockApi";
 import { renderWithProviders } from "./renderWithProviders";
 
 /** Opens /requests/new as an engineer, with extra API routes. */
@@ -225,5 +227,66 @@ describe("raise a change (US2, US3)", () => {
         name: "You do not have permission to view this page",
       }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("unsaved work (D51)", () => {
+  const RESTORED = "Your unsaved changes have been restored.";
+
+  it("is kept when the session ends and restored after signing in again", async () => {
+    await openForm({
+      "POST /api/change-requests": SIGNED_OUT,
+      "POST /api/auth/login": { body: ENGINEER },
+    });
+    await fillValidForm();
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
+
+    await screen.findByRole("heading", { level: 1, name: "Sign in" });
+    await userEvent.type(screen.getByLabelText(/^email address/i), ENGINEER.email);
+    await userEvent.type(screen.getByLabelText(/^password/i), "correct-password");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await screen.findByRole("heading", { level: 1, name: "Raise a change" });
+    expect(await screen.findByLabelText(/^title/i)).toHaveValue("Add reset button");
+    expect(screen.getByLabelText("SC-004 Minor user interface change")).toBeChecked();
+    expect(screen.getByText(RESTORED)).toBeInTheDocument();
+  });
+
+  it("can be discarded", async () => {
+    saveDraft(draftKey(ENGINEER.id), null, { ...EMPTY_FORM, title: "Half a title" });
+    await openForm();
+
+    expect(screen.getByLabelText(/^title/i)).toHaveValue("Half a title");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Discard unsaved changes" }),
+    );
+
+    expect(screen.getByLabelText(/^title/i)).toHaveValue("");
+    expect(screen.queryByText(RESTORED)).toBeNull();
+    expect(screen.getByLabelText(/^product/i)).toHaveFocus();
+    expect(loadDraft(draftKey(ENGINEER.id), null, isFormValues)).toBeNull();
+  });
+
+  it("is deleted once the request is saved", async () => {
+    const draft = makeDetail({ actions: ["edit", "submit"] });
+    await openForm({
+      "POST /api/change-requests": { status: 201, body: draft },
+      "GET /api/change-requests/13": { body: draft },
+    });
+    await fillValidForm();
+    expect(loadDraft(draftKey(ENGINEER.id), null, isFormValues)).not.toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
+
+    expect(await screen.findByText("CR-0013 was saved as a draft.")).toBeInTheDocument();
+    expect(loadDraft(draftKey(ENGINEER.id), null, isFormValues)).toBeNull();
+  });
+
+  it("is never shown to another user", async () => {
+    saveDraft(draftKey(99), null, { ...EMPTY_FORM, title: "Someone else's" });
+    await openForm();
+
+    expect(screen.getByLabelText(/^title/i)).toHaveValue("");
+    expect(screen.queryByText(RESTORED)).toBeNull();
   });
 });

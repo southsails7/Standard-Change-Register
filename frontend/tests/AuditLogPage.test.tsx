@@ -54,11 +54,13 @@ describe("audit log (US9)", () => {
     openAudit({ [filtered]: { body: { ...pageOf([]), page_size: 25 } } });
 
     const search = await screen.findByRole("search", { name: "Filter the audit log" });
+    expect(within(search).queryByRole("button", { name: "Clear filters" })).toBeNull();
     await userEvent.type(within(search).getByLabelText("Search"), "bob");
     await userEvent.selectOptions(within(search).getByLabelText("Action"), "CR_REJECTED");
     await userEvent.click(within(search).getByRole("button", { name: "Apply filters" }));
 
     expect(await screen.findByText("0 entries")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Clear filters" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Download CSV" })).toHaveAttribute(
       "href",
       "/api/audit/export.csv?q=bob&action=CR_REJECTED",

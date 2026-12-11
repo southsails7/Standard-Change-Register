@@ -10,9 +10,10 @@ import { useForm } from "react-hook-form";
 import { Navigate, useLocation } from "react-router";
 import { z } from "zod";
 
-import { ApiError } from "../api/client";
+import { isValidationError } from "../api/client";
 import { useCurrentUser, useLogin } from "../auth/useAuth";
-import { ErrorSummary, type FieldProblem } from "../components/ErrorSummary";
+import { ErrorSummary } from "../components/ErrorSummary";
+import { fieldProblems, sameNames, showFieldErrors } from "../components/fieldErrors";
 import type { NoticeState } from "../components/NavigationNotice";
 import { PageLayout } from "../components/PageLayout";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -36,6 +37,7 @@ const FIELD_IDS: Record<keyof LoginForm, string> = {
   email: "email",
   password: "password",
 };
+const loginField = sameNames<LoginForm>(FIELD_IDS);
 
 /** Where to go after signing in: the page the user first asked for, or home. */
 function useReturnPath(): string {
@@ -71,20 +73,14 @@ export function LoginPage() {
     return <Navigate to={returnPath} replace state={state} />;
   }
 
-  const problems: FieldProblem[] = (Object.keys(FIELD_IDS) as (keyof LoginForm)[])
-    .filter((field) => errors[field]?.message)
-    .map((field) => ({ fieldId: FIELD_IDS[field], message: errors[field]!.message! }));
+  const problems = fieldProblems(errors, FIELD_IDS);
 
   const onSubmit = handleSubmit((values) => {
     setServerMessage(null);
     login.mutate(values, {
       onError: (error) => {
-        if (error instanceof ApiError && error.status === 422) {
-          for (const [field, message] of Object.entries(error.fields)) {
-            if (field in FIELD_IDS) {
-              setError(field as keyof LoginForm, { message });
-            }
-          }
+        if (isValidationError(error)) {
+          showFieldErrors(setError, error.fields, loginField);
           return;
         }
         setServerMessage(error.message);

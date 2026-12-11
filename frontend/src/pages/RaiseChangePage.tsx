@@ -5,8 +5,9 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { Link as RouterLink } from "react-router";
 
+import { useCurrentUser } from "../auth/useAuth";
 import { ChangeRequestForm } from "../changeRequests/ChangeRequestForm";
-import { EMPTY_FORM } from "../changeRequests/formValues";
+import { draftKey, EMPTY_FORM } from "../changeRequests/formValues";
 import {
   useCreateChangeRequest,
   useProducts,
@@ -21,8 +22,10 @@ export function RaiseChangePage() {
   useDocumentTitle("Raise a change");
   const products = useProducts();
   const standardChanges = useStandardChanges();
+  const { data: user } = useCurrentUser();
   const create = useCreateChangeRequest();
-  const flow = useSaveFlow(create.mutateAsync, create.isPending);
+  const draft = user ? { key: draftKey(user.id), version: null } : undefined;
+  const flow = useSaveFlow(create.mutateAsync, create.isPending, draft?.key);
 
   const loadError = products.error ?? standardChanges.error;
   return (
@@ -49,6 +52,7 @@ export function RaiseChangePage() {
               onSave={flow.save}
               saving={flow.saving}
               serverErrors={flow.serverErrors}
+              draft={draft}
             />
           </Paper>
         ) : loadError ? null : (

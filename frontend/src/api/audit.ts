@@ -19,8 +19,7 @@ export interface AuditFilters {
 
 export const NO_AUDIT_FILTERS: AuditFilters = { q: "", action: "", from: "", to: "" };
 
-/** Every action the audit log records, for the filter. Must match the server's
- *  AuditAction: backend/tests/unit/test_frontend_contract.py checks it. */
+/** Every action the audit log records, for the filter (matches the server). */
 export const AUDIT_ACTIONS = [
   "LOGIN_SUCCESS",
   "LOGIN_FAILED",

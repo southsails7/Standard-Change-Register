@@ -1,7 +1,3 @@
-"""Integration tests for unique rules under concurrency: a clash with a
-unique constraint is a 409 (``DuplicateError``), never a 500, and generated
-numbers are retried."""
-
 from __future__ import annotations
 
 from datetime import date
@@ -44,21 +40,18 @@ def test_a_duplicate_reference_is_a_duplicate_error(session: Session) -> None:
     with pytest.raises(DuplicateError):
         repository.add(_change(taken))
 
-    # Rolled back, so the session can carry on.
     assert session.scalars(select(ChangeRequest)).first() is not None
 
 
 def test_other_integrity_errors_are_not_disguised(session: Session) -> None:
     repository = SqlAlchemyChangeRequestRepository(lambda: session)
 
-    with pytest.raises(IntegrityError):  # unknown product: a bug, not a clash
+    with pytest.raises(IntegrityError):
         repository.add(_change("CR-9999", product_id=999))
     session.rollback()
 
 
 def test_a_reference_taken_by_another_request_is_retried(app: Flask) -> None:
-    """Two real sessions: the rival commits the next reference after ours has
-    read the highest number, as when two engineers save at the same moment."""
     engine = app.extensions[Database.EXTENSION_KEY].engine
     with Session(engine) as ours, Session(engine) as rival:
         repository = SqlAlchemyChangeRequestRepository(lambda: ours)
@@ -70,7 +63,7 @@ def test_a_reference_taken_by_another_request_is_retried(app: Flask) -> None:
             nonlocal reads
             reads += 1
             number = repository.highest_reference_number()
-            if reads == 1:  # the rival saves between our read and our insert
+            if reads == 1:
                 rival.add(_change(rival_reference))
                 rival.commit()
             return number
@@ -103,8 +96,6 @@ def test_a_rename_that_clashes_fails_at_commit(session: Session) -> None:
 
 
 def test_migration_creates_the_case_insensitive_index(tmp_path: Path) -> None:
-    # Alembic cannot compare expression indexes on SQLite, so
-    # test_migrations_match_the_models skips this one: check it here.
     url = sqlite_url(tmp_path / "names.db")
     run_migrations(url)
     engine = create_engine(url)

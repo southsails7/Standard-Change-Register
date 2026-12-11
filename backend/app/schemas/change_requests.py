@@ -11,6 +11,7 @@ from app.models.enums import ChangeStatus, ReviewDecision, RiskLevel
 from app.schemas.base import RequestSchema, ResponseSchema, UpdateSchema
 from app.repositories.change_request_repository import ChangeRequestFilters
 from app.schemas.common import (
+    SEARCH_MAX,
     PageQuery,
     ProductSummary,
     StandardChangeSummary,
@@ -66,7 +67,7 @@ class ChangeRequestQuery(PageQuery):
     """Query string of ``GET /api/change-requests``: paging plus filters,
     combined with AND (US4, US8). Empty values mean "no filter"."""
 
-    q: str | None = Field(default=None, max_length=100, title="Search")
+    q: str | None = Field(default=None, max_length=SEARCH_MAX, title="Search")
     status: ChangeStatus | None = Field(default=None, title="Status")
     product_id: int | None = Field(default=None, gt=0, title="Product")
     planned_from: date | None = Field(default=None, title="Planned from")

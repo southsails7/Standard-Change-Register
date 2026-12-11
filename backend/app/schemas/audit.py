@@ -10,7 +10,7 @@ from pydantic import Field, ValidationInfo, field_validator
 
 from app.models.enums import AuditAction
 from app.schemas.base import RequestSchema, ResponseSchema
-from app.schemas.common import PageQuery, UserSummary
+from app.schemas.common import SEARCH_MAX, PageQuery, UserSummary
 from app.services.audit_log_service import AuditSearch
 
 
@@ -21,7 +21,7 @@ class AuditFilterQuery(RequestSchema):
     keywords, so the fields use aliases.
     """
 
-    q: str | None = Field(default=None, max_length=100, title="Search")
+    q: str | None = Field(default=None, max_length=SEARCH_MAX, title="Search")
     action: AuditAction | None = Field(default=None, title="Action")
     date_from: date | None = Field(default=None, alias="from", title="From")
     date_to: date | None = Field(default=None, alias="to", title="To")

@@ -12,24 +12,26 @@ import TextField from "@mui/material/TextField";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { useLocation, useNavigate } from "react-router";
 
-import { ApiError } from "../api/client";
+import { isValidationError } from "../api/client";
 import { statusStyle } from "../changeRequests/statuses";
 import { DataTable, type Column } from "../components/DataTable";
-import { ErrorSummary, type FieldProblem } from "../components/ErrorSummary";
-import type { NoticeState } from "../components/NavigationNotice";
+import { ErrorSummary } from "../components/ErrorSummary";
+import { fieldProblems, sameNames, showFieldErrors } from "../components/fieldErrors";
 import { PageHeader } from "../components/PageHeader";
 import { PageLayout } from "../components/PageLayout";
 import { QueryStatus } from "../components/QueryState";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { useNotify } from "../hooks/useNotify";
 import {
   emptyValues,
+  fieldIds,
   inputId,
   schemaFor,
   toBody,
   type FieldSpec,
   type FormValues,
+  type TextInput,
 } from "./fields";
 
 export interface ManagedItem {
@@ -37,7 +39,10 @@ export interface ManagedItem {
   is_active: boolean;
 }
 
-export interface ManagedListConfig<T extends ManagedItem> {
+export interface ManagedListConfig<
+  T extends ManagedItem,
+  Input extends TextInput<Input>,
+> {
   title: string;
   intro: string;
   /** e.g. "product"; used in "Add a product" and messages. */
@@ -45,13 +50,13 @@ export interface ManagedListConfig<T extends ManagedItem> {
   queryKey: readonly unknown[];
   /** Other cached lists to refresh after a change (e.g. the dropdowns). */
   alsoRefresh: readonly (readonly unknown[])[];
-  fields: FieldSpec[];
+  fields: FieldSpec<Input>[];
   columns: Column<T>[];
   /** How an item is named in buttons and messages, e.g. "SC-004". */
   nameOf: (item: T) => string;
   list: () => Promise<T[]>;
-  create: (body: Record<string, string | null>) => Promise<T>;
-  update: (id: number, body: Record<string, unknown>) => Promise<T>;
+  create: (body: Input) => Promise<T>;
+  update: (id: number, body: Partial<Input> | { is_active: boolean }) => Promise<T>;
 }
 
 /** "Active" or "Inactive" in words, coloured like the matching statuses. */
@@ -69,18 +74,19 @@ function ActiveChip({ active }: { active: boolean }) {
 
 type Editing<T> = { mode: "add" } | { mode: "edit"; item: T } | null;
 
-function ItemForm<T extends ManagedItem>({
+function ItemForm<T extends ManagedItem, Input extends TextInput<Input>>({
   config,
   editing,
   onClose,
   onSaved,
 }: {
-  config: ManagedListConfig<T>;
+  config: ManagedListConfig<T, Input>;
   editing: Exclude<Editing<T>, null>;
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
   const { fields } = config;
+  const ids = fieldIds(fields);
   const initial =
     editing.mode === "edit"
       ? Object.fromEntries(
@@ -105,7 +111,7 @@ function ItemForm<T extends ManagedItem>({
   const [refusal, setRefusal] = useState<string | null>(null);
 
   const save = useMutation({
-    mutationFn: (body: Record<string, string | null>) =>
+    mutationFn: (body: Input) =>
       editing.mode === "edit"
         ? config.update(editing.item.id, body)
         : config.create(body),
@@ -116,19 +122,15 @@ function ItemForm<T extends ManagedItem>({
           : `${config.nameOf(item)} was added.`,
       ),
     onError: (failure) => {
-      if (failure instanceof ApiError && failure.status === 422) {
-        for (const [field, message] of Object.entries(failure.fields)) {
-          setError(field, { message });
-        }
+      if (isValidationError(failure)) {
+        showFieldErrors(setError, failure.fields, sameNames<FormValues>(ids));
       } else {
         setRefusal(failure.message);
       }
     },
   });
 
-  const problems: FieldProblem[] = fields
-    .filter((field) => errors[field.name]?.message)
-    .map((field) => ({ fieldId: inputId(field), message: errors[field.name]!.message! }));
+  const problems = fieldProblems(errors, ids);
   const heading =
     editing.mode === "edit"
       ? `Edit ${config.nameOf(editing.item)}`
@@ -191,14 +193,13 @@ function ItemForm<T extends ManagedItem>({
   );
 }
 
-export function ManagedList<T extends ManagedItem>({
+export function ManagedList<T extends ManagedItem, Input extends TextInput<Input>>({
   config,
 }: {
-  config: ManagedListConfig<T>;
+  config: ManagedListConfig<T, Input>;
 }) {
   useDocumentTitle(config.title);
-  const navigate = useNavigate();
-  const location = useLocation();
+  const notify = useNotify();
   const queryClient = useQueryClient();
   const { data, isPending, error } = useQuery({
     queryKey: config.queryKey,
@@ -207,11 +208,6 @@ export function ManagedList<T extends ManagedItem>({
   const [editing, setEditing] = useState<Editing<T>>(null);
   const [toggleError, setToggleError] = useState<string | null>(null);
 
-  // Announce a confirmation the same way as other pages (US10).
-  const confirm = (notice: string) => {
-    const state: NoticeState = { notice };
-    navigate(location.pathname, { replace: true, state });
-  };
   const refresh = () => {
     for (const key of [config.queryKey, ...config.alsoRefresh]) {
       void queryClient.invalidateQueries({ queryKey: key });
@@ -223,7 +219,7 @@ export function ManagedList<T extends ManagedItem>({
     onMutate: () => setToggleError(null),
     onSuccess: (item) => {
       refresh();
-      confirm(
+      notify(
         `${config.nameOf(item)} was ${item.is_active ? "reactivated" : "deactivated"}.`,
       );
     },
@@ -299,7 +295,7 @@ export function ManagedList<T extends ManagedItem>({
           onSaved={(message) => {
             setEditing(null);
             refresh();
-            confirm(message);
+            notify(message);
           }}
         />
       ) : null}

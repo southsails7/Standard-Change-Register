@@ -27,6 +27,8 @@ export interface StandardChangeInput {
   description: string;
 }
 
+export type ActiveUpdate<Input> = Partial<Input> & { is_active?: boolean };
+
 const PRODUCTS = "/api/admin/products";
 const CATALOGUE = "/api/admin/standard-changes";
 
@@ -38,10 +40,7 @@ export function createProduct(body: ProductInput) {
   return apiPost<AdminProduct>(PRODUCTS, body);
 }
 
-export function updateProduct(
-  id: number,
-  body: Partial<ProductInput> & { is_active?: boolean },
-) {
+export function updateProduct(id: number, body: ActiveUpdate<ProductInput>) {
   return apiPatch<AdminProduct>(`${PRODUCTS}/${id}`, body);
 }
 
@@ -55,7 +54,7 @@ export function createStandardChange(body: StandardChangeInput) {
 
 export function updateStandardChange(
   id: number,
-  body: Partial<StandardChangeInput> & { is_active?: boolean },
+  body: ActiveUpdate<StandardChangeInput>,
 ) {
   return apiPatch<AdminStandardChange>(`${CATALOGUE}/${id}`, body);
 }

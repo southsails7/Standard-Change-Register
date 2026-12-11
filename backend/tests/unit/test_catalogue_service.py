@@ -211,7 +211,6 @@ def test_standard_change_needs_a_description() -> None:
         StandardChangeCreate(title="Log level change", description="")
 
 
-# --- clashes the service's own checks cannot see (two admins at once) ----------
 def fail_commit(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
     def commit() -> None:
         raise DuplicateError("taken")
@@ -248,7 +247,7 @@ def test_a_code_taken_by_a_rival_is_retried(
         if clashed:
             return real_add(entity)
         clashed = True
-        real_add(make_standard_change(code=entity.code))  # the rival
+        real_add(make_standard_change(code=entity.code))
         raise DuplicateError("taken")
 
     monkeypatch.setattr(harness.catalogue, "add", add)
@@ -260,4 +259,4 @@ def test_a_code_taken_by_a_rival_is_retried(
         ),
     )
 
-    assert entry.code == "SC-009"  # SC-008 went to the rival
+    assert entry.code == "SC-009"

@@ -10,23 +10,30 @@ import RadioGroup from "@mui/material/RadioGroup";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 
 import type { Product, StandardChange } from "../api/catalogue";
-import { ErrorSummary, type FieldProblem } from "../components/ErrorSummary";
+import { CHANGE_DESCRIPTION_MAX, CHANGE_TITLE_MAX } from "../api/limits";
+import { ErrorSummary } from "../components/ErrorSummary";
+import { fieldProblems, useServerErrors } from "../components/fieldErrors";
 import { todayInLondon } from "../utils/dates";
+import { clearDraft, loadDraft, saveDraft } from "../utils/drafts";
 import {
-  DESCRIPTION_MAX,
   FIELD_IDS,
   formFieldFor,
   formSchema,
+  isFormValues,
+  sameFormValues,
   SOMETHING_ELSE,
-  TITLE_MAX,
   type ChangeRequestFormValues,
-  type FormField,
   type SaveIntent,
 } from "./formValues";
+
+export interface FormDraft {
+  key: string;
+  version: string | null;
+}
 
 interface ChangeRequestFormProps {
   initialValues: ChangeRequestFormValues;
@@ -36,6 +43,30 @@ interface ChangeRequestFormProps {
   saving: boolean;
   /** Field errors from a 422 response, keyed by the server's field names. */
   serverErrors?: Record<string, string>;
+  draft?: FormDraft;
+}
+
+function startingValues(initialValues: ChangeRequestFormValues, draft?: FormDraft) {
+  const kept = draft ? loadDraft(draft.key, draft.version, isFormValues) : null;
+  const restored = kept && !sameFormValues(kept, initialValues) ? kept : null;
+  return {
+    initial: initialValues,
+    values: restored ?? initialValues,
+    restored: !!restored,
+  };
+}
+
+function RestoredNotice({ onDiscard }: { onDiscard: () => void }) {
+  return (
+    <Alert severity="info" role="status">
+      <Stack spacing={1} sx={{ alignItems: "flex-start" }}>
+        <span>Your unsaved changes have been restored.</span>
+        <Button variant="outlined" color="inherit" size="small" onClick={onDiscard}>
+          Discard unsaved changes
+        </Button>
+      </Stack>
+    </Alert>
+  );
 }
 
 /** Live message saying what will happen on submit (US3). */
@@ -70,27 +101,45 @@ export function ChangeRequestForm({
   onSave,
   saving,
   serverErrors,
+  draft,
 }: ChangeRequestFormProps) {
+  const [start] = useState(() => startingValues(initialValues, draft));
+  const [showRestored, setShowRestored] = useState(start.restored);
   const {
     control,
     register,
     handleSubmit,
     setError,
+    reset,
+    subscribe,
     formState: { errors },
   } = useForm<ChangeRequestFormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: initialValues,
+    defaultValues: start.values,
     shouldFocusError: false, // the error summary takes focus instead
   });
 
+  useServerErrors(serverErrors, setError, formFieldFor);
+
+  const storageKey = draft?.key;
+  const draftVersion = draft?.version ?? null;
   useEffect(() => {
-    for (const [serverField, message] of Object.entries(serverErrors ?? {})) {
-      const field = formFieldFor(serverField);
-      if (field) {
-        setError(field, { message });
-      }
-    }
-  }, [serverErrors, setError]);
+    if (storageKey === undefined) return;
+    return subscribe({
+      formState: { values: true },
+      callback: ({ values }) => {
+        if (sameFormValues(values, start.initial)) clearDraft(storageKey);
+        else saveDraft(storageKey, draftVersion, values);
+      },
+    });
+  }, [subscribe, storageKey, draftVersion, start.initial]);
+
+  const discardDraft = () => {
+    reset(start.initial);
+    if (storageKey !== undefined) clearDraft(storageKey);
+    setShowRestored(false);
+    document.getElementById(FIELD_IDS.product_id)?.focus();
+  };
 
   const title = useWatch({ control, name: "title" });
   const description = useWatch({ control, name: "description" });
@@ -100,15 +149,14 @@ export function ChangeRequestForm({
       ? SOMETHING_ELSE
       : (standardChanges.find((item) => String(item.id) === choiceValue) ?? null);
 
-  const problems: FieldProblem[] = (Object.keys(FIELD_IDS) as FormField[])
-    .filter((field) => errors[field]?.message)
-    .map((field) => ({ fieldId: FIELD_IDS[field], message: errors[field]!.message! }));
+  const problems = fieldProblems(errors, FIELD_IDS);
 
   const save = (intent: SaveIntent) => handleSubmit((values) => onSave(values, intent));
   const typeError = errors.standard_change?.message;
 
   return (
     <Stack spacing={3} component="form" noValidate onSubmit={save("submit")}>
+      {showRestored ? <RestoredNotice onDiscard={discardDraft} /> : null}
       <ErrorSummary problems={problems} />
 
       <TextField
@@ -149,7 +197,9 @@ export function ChangeRequestForm({
         required
         fullWidth
         error={Boolean(errors.title)}
-        helperText={errors.title?.message ?? `${title.length} of ${TITLE_MAX} characters`}
+        helperText={
+          errors.title?.message ?? `${title.length} of ${CHANGE_TITLE_MAX} characters`
+        }
       />
 
       <TextField
@@ -163,7 +213,7 @@ export function ChangeRequestForm({
         error={Boolean(errors.description)}
         helperText={
           errors.description?.message ??
-          `What will change and why. ${description.length} of ${DESCRIPTION_MAX} characters`
+          `What will change and why. ${description.length} of ${CHANGE_DESCRIPTION_MAX} characters`
         }
       />
 

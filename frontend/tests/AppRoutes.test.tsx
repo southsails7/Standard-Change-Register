@@ -2,7 +2,9 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
+import { draftKey, EMPTY_FORM, isFormValues } from "../src/changeRequests/formValues";
 import { AppRoutes } from "../src/routes/AppRoutes";
+import { loadDraft, saveDraft } from "../src/utils/drafts";
 import { EMPTY_LIST, ENGINEER, mockApi, SIGNED_OUT } from "./mockApi";
 import { renderWithProviders } from "./renderWithProviders";
 
@@ -33,6 +35,7 @@ describe("route guard (US1)", () => {
   });
 
   it("signs out, returns to sign in and confirms it", async () => {
+    saveDraft(draftKey(ENGINEER.id), null, { ...EMPTY_FORM, title: "Unsaved" });
     let signedIn = true;
     mockApi({
       "GET /api/auth/me": () => (signedIn ? { body: ENGINEER } : SIGNED_OUT),
@@ -50,6 +53,7 @@ describe("route guard (US1)", () => {
       await screen.findByRole("heading", { level: 1, name: "Sign in" }),
     ).toBeInTheDocument();
     expect(await screen.findByText("You have signed out.")).toBeInTheDocument();
+    expect(loadDraft(draftKey(ENGINEER.id), null, isFormValues)).toBeNull();
   });
 
   it("shows an error if the service cannot be reached", async () => {

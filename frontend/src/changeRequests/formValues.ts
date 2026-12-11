@@ -2,10 +2,14 @@ import { z } from "zod";
 
 import type { StandardChange } from "../api/catalogue";
 import type { ChangeRequestDetail, ChangeRequestInput } from "../api/changeRequests";
+import {
+  CHANGE_DESCRIPTION_MAX,
+  CHANGE_DESCRIPTION_MIN,
+  CHANGE_TITLE_MAX,
+  CHANGE_TITLE_MIN,
+} from "../api/limits";
 import { todayInLondon } from "../utils/dates";
 
-export const TITLE_MAX = 120;
-export const DESCRIPTION_MAX = 2000;
 /** Radio value for "Something else" (no catalogue match: needs review). */
 export const SOMETHING_ELSE = "other";
 
@@ -21,14 +25,20 @@ export const formSchema = z.object({
     .string()
     .trim()
     .min(1, "Enter title")
-    .min(5, "Title must be at least 5 characters")
-    .max(TITLE_MAX, `Title must be ${TITLE_MAX} characters or fewer`),
+    .min(CHANGE_TITLE_MIN, `Title must be at least ${CHANGE_TITLE_MIN} characters`)
+    .max(CHANGE_TITLE_MAX, `Title must be ${CHANGE_TITLE_MAX} characters or fewer`),
   description: z
     .string()
     .trim()
     .min(1, "Enter description")
-    .min(10, "Description must be at least 10 characters")
-    .max(DESCRIPTION_MAX, `Description must be ${DESCRIPTION_MAX} characters or fewer`),
+    .min(
+      CHANGE_DESCRIPTION_MIN,
+      `Description must be at least ${CHANGE_DESCRIPTION_MIN} characters`,
+    )
+    .max(
+      CHANGE_DESCRIPTION_MAX,
+      `Description must be ${CHANGE_DESCRIPTION_MAX} characters or fewer`,
+    ),
   standard_change: z.string().min(1, "Choose a type of change"),
 });
 
@@ -74,6 +84,27 @@ export function valuesFromDetail(
     description: change.description,
     standard_change: current ? (stillActive ? String(current.id) : "") : SOMETHING_ELSE,
   };
+}
+
+export function draftKey(userId: number, changeId?: number): string {
+  return `change-request:${userId}:${changeId ?? "new"}`;
+}
+
+export function sameFormValues(
+  a: ChangeRequestFormValues,
+  b: ChangeRequestFormValues,
+): boolean {
+  return (Object.keys(EMPTY_FORM) as FormField[]).every((field) => a[field] === b[field]);
+}
+
+export function isFormValues(values: unknown): values is ChangeRequestFormValues {
+  return (
+    typeof values === "object" &&
+    values !== null &&
+    Object.keys(EMPTY_FORM).every(
+      (field) => typeof (values as Record<string, unknown>)[field] === "string",
+    )
+  );
 }
 
 export function toInput(values: ChangeRequestFormValues): ChangeRequestInput {

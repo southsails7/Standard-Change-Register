@@ -15,16 +15,17 @@ import { useTheme } from "@mui/material/styles";
 import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
 import { useState, type ReactNode } from "react";
-import { Link as RouterLink, NavLink, useNavigate } from "react-router";
+import { Link as RouterLink, NavLink } from "react-router";
 
 import type { CurrentUser } from "../api/auth";
 import { initials, ROLE_LABELS } from "../auth/roles";
 import { useCurrentUser, useLogout } from "../auth/useAuth";
 import { APP_NAME } from "../hooks/useDocumentTitle";
+import { useNotify } from "../hooks/useNotify";
 import { PALETTES } from "../theme/theme";
 import { ColorModeToggle } from "./ColorModeToggle";
 import { MenuIcon } from "./icons";
-import { NavigationNotice, type NoticeState } from "./NavigationNotice";
+import { NavigationNotice } from "./NavigationNotice";
 import { NAV_ITEMS } from "./navigation";
 
 const DRAWER_WIDTH = 260;
@@ -81,16 +82,13 @@ function MainNavigation({
 
 /** The signed-in user's role, initials and a Sign out button. */
 function UserControls({ user }: { user: CurrentUser }) {
-  const navigate = useNavigate();
+  const notify = useNotify();
   const logout = useLogout();
   const colours = PALETTES[useTheme().palette.mode];
 
   const signOut = () => {
     logout.mutate(undefined, {
-      onSettled: () => {
-        const state: NoticeState = { notice: "You have signed out." };
-        navigate("/login", { replace: true, state });
-      },
+      onSettled: () => notify("You have signed out.", { to: "/login" }),
     });
   };
 

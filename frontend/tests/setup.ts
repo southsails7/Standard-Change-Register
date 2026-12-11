@@ -10,5 +10,6 @@ configure({ asyncUtilTimeout: 3000 });
 afterEach(() => {
   cleanup();
   window.localStorage.clear(); // colour mode choice
+  window.sessionStorage.clear();
   vi.restoreAllMocks();
 });

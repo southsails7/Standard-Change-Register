@@ -8,18 +8,19 @@ import Radio from "@mui/material/Radio";
 import RadioGroup from "@mui/material/RadioGroup";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
-import { useEffect } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 
-import { ErrorSummary, type FieldProblem } from "../components/ErrorSummary";
+import { COMMENT_MAX } from "../api/limits";
+import { ErrorSummary } from "../components/ErrorSummary";
+import { fieldProblems, sameNames, useServerErrors } from "../components/fieldErrors";
 import {
-  COMMENT_MAX,
   DECISION_FIELD_IDS,
   decisionSchema,
   EMPTY_DECISION,
-  type DecisionField,
   type DecisionFormValues,
 } from "./decision";
+
+const decisionField = sameNames<DecisionFormValues>(DECISION_FIELD_IDS);
 
 interface DecisionFormProps {
   onDecide: (values: DecisionFormValues) => void;
@@ -41,23 +42,12 @@ export function DecisionForm({ onDecide, saving, serverErrors }: DecisionFormPro
     shouldFocusError: false, // the error summary takes focus instead
   });
 
-  useEffect(() => {
-    for (const [field, message] of Object.entries(serverErrors ?? {})) {
-      if (field in DECISION_FIELD_IDS) {
-        setError(field as DecisionField, { message });
-      }
-    }
-  }, [serverErrors, setError]);
+  useServerErrors(serverErrors, setError, decisionField);
 
   const decision = useWatch({ control, name: "decision" });
   const comment = useWatch({ control, name: "comment" });
 
-  const problems: FieldProblem[] = (Object.keys(DECISION_FIELD_IDS) as DecisionField[])
-    .filter((field) => errors[field]?.message)
-    .map((field) => ({
-      fieldId: DECISION_FIELD_IDS[field],
-      message: errors[field]!.message!,
-    }));
+  const problems = fieldProblems(errors, DECISION_FIELD_IDS);
   const decisionError = errors.decision?.message;
   const commentHint =
     decision === "rejected" ? "Required: tell the engineer what to change." : "Optional.";

@@ -483,16 +483,14 @@ def test_reviewer_can_raise_a_request(harness: Harness) -> None:
     assert detail.actions == ["edit", "submit"]
 
 
-# --- reference numbering under concurrency --------------------------------------
 def clash_on_add(harness: Harness, monkeypatch: pytest.MonkeyPatch, times: int):
-    """The first ``times`` saves find a rival already took that reference."""
     real_add = harness.changes.add
     clashes = iter(range(times))
 
     def add(entity):
         if next(clashes, None) is None:
             return real_add(entity)
-        real_add(make_change_request(reference=entity.reference))  # the rival
+        real_add(make_change_request(reference=entity.reference))
         raise DuplicateError("taken")
 
     monkeypatch.setattr(harness.changes, "add", add)
@@ -506,7 +504,7 @@ def test_create_takes_the_next_reference_if_a_rival_got_there_first(
 
     detail = harness.service.create(ALICE, new_request())
 
-    assert detail.change.reference == "CR-0014"  # CR-0013 went to the rival
+    assert detail.change.reference == "CR-0014"
     assert harness.audit_details() == {"reference": "CR-0014"}
     assert harness.uow.commits == 1
 
@@ -516,7 +514,7 @@ def test_create_gives_up_after_three_clashes(
 ) -> None:
     clash_on_add(harness, monkeypatch, times=3)
 
-    with pytest.raises(DuplicateError):  # a 409, so the user can try again
+    with pytest.raises(DuplicateError):
         harness.service.create(ALICE, new_request())
 
     assert harness.audit_repo.entries == []

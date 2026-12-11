@@ -6,7 +6,7 @@ import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useState } from "react";
-import { Link as RouterLink, useNavigate } from "react-router";
+import { Link as RouterLink } from "react-router";
 
 import type { ChangeRequestDetail } from "../api/changeRequests";
 import { ChangeSummary } from "../changeRequests/ChangeSummary";
@@ -16,10 +16,10 @@ import {
   useSubmitChangeRequest,
 } from "../changeRequests/hooks";
 import { implementedMessage, submittedMessage } from "../changeRequests/messages";
-import type { NoticeState } from "../components/NavigationNotice";
 import { PageLayout } from "../components/PageLayout";
 import { LoadError, Loading } from "../components/QueryState";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { useNotify } from "../hooks/useNotify";
 import { formatDateTime } from "../utils/dates";
 
 function Reviews({ change }: { change: ChangeRequestDetail }) {
@@ -49,17 +49,12 @@ function Reviews({ change }: { change: ChangeRequestDetail }) {
 }
 
 function Actions({ change }: { change: ChangeRequestDetail }) {
-  const navigate = useNavigate();
+  const notify = useNotify();
   const submit = useSubmitChangeRequest();
   const implement = useImplementChangeRequest();
   const [error, setError] = useState<string | null>(null);
   const busy = submit.isPending || implement.isPending;
 
-  // Re-open this page with a confirmation, so it is announced (US10).
-  const confirm = (notice: string) => {
-    const state: NoticeState = { notice };
-    navigate(`/requests/${change.id}`, { replace: true, state });
-  };
   const onError = (failure: Error) => setError(failure.message);
 
   if (change.actions.length === 0) {
@@ -79,7 +74,7 @@ function Actions({ change }: { change: ChangeRequestDetail }) {
             disabled={busy}
             onClick={() =>
               submit.mutate(change.id, {
-                onSuccess: (result) => confirm(submittedMessage(result)),
+                onSuccess: (result) => notify(submittedMessage(result)),
                 onError,
               })
             }
@@ -111,7 +106,7 @@ function Actions({ change }: { change: ChangeRequestDetail }) {
             disabled={busy}
             onClick={() =>
               implement.mutate(change.id, {
-                onSuccess: (result) => confirm(implementedMessage(result)),
+                onSuccess: (result) => notify(implementedMessage(result)),
                 onError,
               })
             }

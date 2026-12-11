@@ -1,8 +1,4 @@
-import {
-  NO_FILTERS,
-  type ChangeRequestFilters,
-  type ChangeStatus,
-} from "../api/changeRequests";
+import type { ChangeRequestFilters, ChangeStatus } from "../api/changeRequests";
 import { STATUS_STYLES } from "./statuses";
 
 /** Statuses a request can be stored in (`submitted` is transient). */
@@ -29,22 +25,4 @@ export function filtersFromParams(params: URLSearchParams): ChangeRequestFilters
     planned_from: params.get("planned_from") ?? "",
     planned_to: params.get("planned_to") ?? "",
   };
-}
-
-/** Query string values for the filters that are set (page resets to 1). */
-export function paramsFromFilters(
-  filters: ChangeRequestFilters,
-  pageSize: number,
-): Record<string, string> {
-  const params: Record<string, string> = { page: "1", page_size: String(pageSize) };
-  for (const [key, value] of Object.entries(filters)) {
-    if (value !== "") params[key] = value.trim();
-  }
-  return params;
-}
-
-export function hasFilters(filters: ChangeRequestFilters): boolean {
-  return Object.entries(filters).some(
-    ([key, value]) => value !== NO_FILTERS[key as keyof ChangeRequestFilters],
-  );
 }

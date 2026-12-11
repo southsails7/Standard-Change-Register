@@ -33,6 +33,7 @@ Test files are relative to `backend/tests/`, `frontend/tests/` or `e2e/tests/`.
 | `unit/test_change_request_service.py`, `unit/test_validation.py` | US2 | Required fields and lengths enforced; planned date not before today in London; drafts get CR-0001-style references; `CR_CREATED` audited |
 | `integration/test_change_requests_api.py` | US2 | 201 with the draft; 422 with field messages; engineers get 403 for other engineers' requests; only drafts and rejected requests can be edited |
 | `RaiseChangePage.test.tsx`, `ChangeRequestPage.test.tsx` | US2 | Error summary links to each field; character counts; server errors shown on the right field; Save draft and Submit both confirm |
+| `RaiseChangePage.test.tsx` › unsaved work, `ChangeRequestPage.test.tsx`, `drafts.test.ts`, `AppRoutes.test.tsx` | US2 | Values typed before a session timeout come back after signing in again and can be discarded; another user's or an out-of-date edit draft is ignored; saving or signing out deletes it; blocked storage is ignored (D51) |
 | `unit/test_risk_classifier.py`, `unit/test_workflow.py` | US3 | An active catalogue entry gives `low` and `auto_approved`; none or inactive gives `high` and `pending_review`; only allowed status transitions succeed |
 | `workflows.spec.mjs` › US2, US3; `keyboard.spec.mjs` | US2, US3 | In the browser, by mouse and by keyboard only: a change matching SC-004 is auto-approved and the confirmation names the entry |
 | `integration/test_filters_and_dashboard_api.py` › counts | US4 | Engineers count only their own requests; reviewers and admins count all |
@@ -57,8 +58,8 @@ Test files are relative to `backend/tests/`, `frontend/tests/` or `e2e/tests/`.
 | `accessibility.spec.mjs`, `keyboard.spec.mjs`, `theme.test.ts`, `Layout.test.tsx` | All (WCAG 2.2 AA) | No axe violations on any route, role, colour mode or width; no sideways scrolling at 320 px; all text 4.5:1 and controls 3:1 in both modes; everything works by keyboard; skip link; the dark mode toggle announces its state |
 
 Supporting tests that are not tied to one story include `test_frontend_contract.py`
-(the front end's copies of roles, statuses, actions and audit actions match the
-back-end enums), `test_config.py`
+(the front end's copies of roles, statuses, actions, audit actions and field
+length limits match the back end), `test_config.py`
 (production refuses insecure defaults), `test_logging_config.py` (request IDs and log
 rotation), `test_no_secrets_in_logs.py` (no password, CSRF token or session
 cookie appears in any log record, at DEBUG level), `test_seed*.py` (seed data and its audit trail),

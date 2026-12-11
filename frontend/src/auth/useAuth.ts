@@ -8,6 +8,7 @@ import {
   type LoginRequest,
 } from "../api/auth";
 import { clearCsrfToken } from "../api/client";
+import { clearAllDrafts } from "../utils/drafts";
 
 /** Cache key for the signed-in user. Setting it to null signs the UI out. */
 export const CURRENT_USER_KEY = ["auth", "me"] as const;
@@ -42,6 +43,7 @@ export function useLogout() {
     mutationFn: logout,
     onSettled: () => {
       clearCsrfToken();
+      clearAllDrafts();
       queryClient.removeQueries();
       queryClient.setQueryData(CURRENT_USER_KEY, null);
     },

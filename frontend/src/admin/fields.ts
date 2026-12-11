@@ -1,7 +1,9 @@
 import { z } from "zod";
 
-export interface FieldSpec {
-  name: string;
+export type TextInput<Input> = { [K in keyof Input]: string | null };
+
+export interface FieldSpec<Input> {
+  name: keyof Input & string;
   label: string;
   required: boolean;
   min?: number;
@@ -12,7 +14,7 @@ export interface FieldSpec {
 
 export type FormValues = Record<string, string>;
 
-function rule(field: FieldSpec) {
+function rule<Input>(field: FieldSpec<Input>) {
   const lower = field.label.toLowerCase();
   let text = z.string().trim();
   if (field.required) text = text.min(1, `Enter ${lower}`);
@@ -25,28 +27,29 @@ function rule(field: FieldSpec) {
   return text.max(field.max, `${field.label} must be ${field.max} characters or fewer`);
 }
 
-export function schemaFor(fields: FieldSpec[]) {
+export function schemaFor<Input>(fields: FieldSpec<Input>[]) {
   return z.object(Object.fromEntries(fields.map((field) => [field.name, rule(field)])));
 }
 
-export function emptyValues(fields: FieldSpec[]): FormValues {
+export function emptyValues<Input>(fields: FieldSpec<Input>[]): FormValues {
   return Object.fromEntries(fields.map((field) => [field.name, ""]));
 }
 
 /** Form values as an API body: optional blanks become null. */
-export function toBody(
-  fields: FieldSpec[],
-  values: FormValues,
-): Record<string, string | null> {
+export function toBody<Input>(fields: FieldSpec<Input>[], values: FormValues): Input {
   return Object.fromEntries(
     fields.map((field) => {
       const value = values[field.name]?.trim() ?? "";
       return [field.name, value === "" && !field.required ? null : value];
     }),
-  );
+  ) as Input;
 }
 
 /** The id of each field's input, for the error summary links. */
-export function inputId(field: FieldSpec): string {
+export function inputId<Input>(field: FieldSpec<Input>): string {
   return `admin-${field.name}`;
+}
+
+export function fieldIds<Input>(fields: FieldSpec<Input>[]): Record<string, string> {
+  return Object.fromEntries(fields.map((field) => [field.name, inputId(field)]));
 }

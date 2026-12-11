@@ -34,5 +34,4 @@ class Product(ActivatableMixin, CreatedAtMixin, Base):
         return f"<Product {self.id} {self.name}>"
 
 
-#: "case portal" and "Case Portal" are the same product (migration 0002).
 Index("uq_products_name_lower", func.lower(Product.name), unique=True)

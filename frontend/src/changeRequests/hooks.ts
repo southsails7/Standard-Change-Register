@@ -52,12 +52,20 @@ export function useChangeRequest(id: number) {
   });
 }
 
+export const catalogueKeys = {
+  products: ["products"] as const,
+  standardChanges: ["standard-changes"] as const,
+};
+
 export function useProducts() {
-  return useQuery({ queryKey: ["products"], queryFn: listProducts });
+  return useQuery({ queryKey: catalogueKeys.products, queryFn: listProducts });
 }
 
 export function useStandardChanges() {
-  return useQuery({ queryKey: ["standard-changes"], queryFn: listStandardChanges });
+  return useQuery({
+    queryKey: catalogueKeys.standardChanges,
+    queryFn: listStandardChanges,
+  });
 }
 
 /** After any change: store the new detail and refetch the lists and counts. */

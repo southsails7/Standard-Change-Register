@@ -3,10 +3,6 @@
 Revision ID: 0002
 Revises: 0001
 Create Date: 2026-12-11
-
-The service already refused "case portal" when "Case Portal" existed, but two
-admins adding it at the same moment could both pass that check. This index
-makes the database refuse the second one too.
 """
 
 from typing import Sequence, Union

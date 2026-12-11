@@ -3,8 +3,16 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import type { ChangeRequestDetail } from "../src/api/changeRequests";
+import { draftKey, valuesFromDetail } from "../src/changeRequests/formValues";
 import { AppRoutes } from "../src/routes/AppRoutes";
-import { CATALOGUE_ROUTES, daysFromToday, makeDetail, REVIEWER } from "./fixtures";
+import { saveDraft } from "../src/utils/drafts";
+import {
+  CATALOGUE_ROUTES,
+  daysFromToday,
+  makeDetail,
+  REVIEWER,
+  STANDARD_CHANGES,
+} from "./fixtures";
 import { ENGINEER, mockApi, type MockHandler } from "./mockApi";
 import { renderWithProviders } from "./renderWithProviders";
 
@@ -201,6 +209,24 @@ describe("edit a change request (rule 2)", () => {
       title: "Add a reset button",
       standard_change_id: 4,
     });
+  });
+
+  it.each([
+    ["restores an unsaved edit", "2026-12-07T14:05:00Z", "Add a reset button"],
+    [
+      "drops an unsaved edit if the request has changed since",
+      "2026-12-01T09:00:00Z",
+      "Add reset button",
+    ],
+  ])("%s", async (_name, version, expectedTitle) => {
+    const draft = makeDetail({ status: "draft", actions: ["edit", "submit"] });
+    saveDraft(draftKey(ENGINEER.id, 13), version, {
+      ...valuesFromDetail(draft, STANDARD_CHANGES),
+      title: "Add a reset button",
+    });
+    openDetail(draft, CATALOGUE_ROUTES, ENGINEER, "/requests/13/edit");
+
+    expect(await screen.findByLabelText(/^title/i)).toHaveValue(expectedTitle);
   });
 
   it("explains that an approved request can no longer be edited", async () => {

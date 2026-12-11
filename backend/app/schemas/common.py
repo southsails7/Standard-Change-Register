@@ -13,6 +13,7 @@ from app.schemas.base import RequestSchema, ResponseSchema
 ItemT = TypeVar("ItemT")
 
 MAX_PAGE_SIZE = 100
+SEARCH_MAX = 100
 
 
 class PageQuery(RequestSchema):
@@ -38,8 +39,7 @@ class PageResponse(ResponseSchema, Generic[ItemT]):
     def from_page(
         cls, page: Page[Any], convert: Callable[[Any], ItemT]
     ) -> PageResponse[ItemT]:
-        """Build the response, converting each item with ``convert`` (usually
-        a schema's ``model_validate``)."""
+        """Build the response, converting each item with ``convert``."""
         return cls(
             items=[convert(item) for item in page.items],
             total=page.total,
@@ -50,15 +50,12 @@ class PageResponse(ResponseSchema, Generic[ItemT]):
 
 
 class ItemsResponse(ResponseSchema, Generic[ItemT]):
-    """A whole list, unpaged: ``{"items": [...]}``."""
-
     items: list[ItemT]
 
     @classmethod
     def from_items(
         cls, items: Iterable[Any], convert: Callable[[Any], ItemT]
     ) -> ItemsResponse[ItemT]:
-        """Build the response, converting each item with ``convert``."""
         return cls(items=[convert(item) for item in items])
 
 

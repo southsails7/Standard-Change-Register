@@ -39,7 +39,6 @@ class SqlAlchemyStandardChangeRepository(SqlAlchemyRepository[StandardChange]):
         return list(self._session.scalars(statement))
 
     def highest_code_number(self) -> int:
-        """Codes are numbered like change request references (D30)."""
         return highest_number(
             self._session, StandardChange.code, STANDARD_CHANGE_PREFIX
         )

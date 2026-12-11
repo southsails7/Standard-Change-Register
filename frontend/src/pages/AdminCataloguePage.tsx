@@ -1,3 +1,4 @@
+import { ManagedList, type ManagedListConfig } from "../admin/ManagedList";
 import {
   createStandardChange,
   listAllStandardChanges,
@@ -5,23 +6,35 @@ import {
   type AdminStandardChange,
   type StandardChangeInput,
 } from "../api/admin";
-import { ManagedList, type ManagedListConfig } from "../admin/ManagedList";
+import {
+  SC_DESCRIPTION_MAX,
+  SC_DESCRIPTION_MIN,
+  SC_TITLE_MAX,
+  SC_TITLE_MIN,
+} from "../api/limits";
+import { catalogueKeys } from "../changeRequests/hooks";
 
-const CONFIG: ManagedListConfig<AdminStandardChange> = {
+const CONFIG: ManagedListConfig<AdminStandardChange, StandardChangeInput> = {
   title: "Standard change catalogue",
   intro:
     "Pre-approved, low-risk types of change. A request that matches an active entry is approved automatically. Codes are assigned for you.",
   noun: "standard change",
   queryKey: ["admin", "standard-changes"],
-  alsoRefresh: [["standard-changes"]],
+  alsoRefresh: [catalogueKeys.standardChanges],
   fields: [
-    { name: "title", label: "Title", required: true, min: 5, max: 120 },
+    {
+      name: "title",
+      label: "Title",
+      required: true,
+      min: SC_TITLE_MIN,
+      max: SC_TITLE_MAX,
+    },
     {
       name: "description",
       label: "Description",
       required: true,
-      min: 10,
-      max: 1000,
+      min: SC_DESCRIPTION_MIN,
+      max: SC_DESCRIPTION_MAX,
       multiline: true,
       hint: "What the change covers and its limits.",
     },
@@ -33,8 +46,8 @@ const CONFIG: ManagedListConfig<AdminStandardChange> = {
   ],
   nameOf: (item) => item.code,
   list: listAllStandardChanges,
-  create: (body) => createStandardChange(body as unknown as StandardChangeInput),
-  update: (id, body) => updateStandardChange(id, body),
+  create: createStandardChange,
+  update: updateStandardChange,
 };
 
 export function AdminCataloguePage() {

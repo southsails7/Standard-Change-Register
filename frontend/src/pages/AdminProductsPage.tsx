@@ -1,3 +1,4 @@
+import { ManagedList, type ManagedListConfig } from "../admin/ManagedList";
 import {
   createProduct,
   listAllProducts,
@@ -5,22 +6,33 @@ import {
   type AdminProduct,
   type ProductInput,
 } from "../api/admin";
-import { ManagedList, type ManagedListConfig } from "../admin/ManagedList";
+import {
+  PRODUCT_DESCRIPTION_MAX,
+  PRODUCT_NAME_MAX,
+  PRODUCT_NAME_MIN,
+} from "../api/limits";
+import { catalogueKeys } from "../changeRequests/hooks";
 
-const CONFIG: ManagedListConfig<AdminProduct> = {
+const CONFIG: ManagedListConfig<AdminProduct, ProductInput> = {
   title: "Products",
   intro:
     "Products that change requests are raised against. Deactivated products cannot receive new requests.",
   noun: "product",
   queryKey: ["admin", "products"],
-  alsoRefresh: [["products"]],
+  alsoRefresh: [catalogueKeys.products],
   fields: [
-    { name: "name", label: "Name", required: true, min: 2, max: 100 },
+    {
+      name: "name",
+      label: "Name",
+      required: true,
+      min: PRODUCT_NAME_MIN,
+      max: PRODUCT_NAME_MAX,
+    },
     {
       name: "description",
       label: "Description",
       required: false,
-      max: 500,
+      max: PRODUCT_DESCRIPTION_MAX,
       multiline: true,
       hint: "Optional.",
     },
@@ -31,8 +43,8 @@ const CONFIG: ManagedListConfig<AdminProduct> = {
   ],
   nameOf: (item) => item.name,
   list: listAllProducts,
-  create: (body) => createProduct(body as unknown as ProductInput),
-  update: (id, body) => updateProduct(id, body),
+  create: createProduct,
+  update: updateProduct,
 };
 
 export function AdminProductsPage() {
