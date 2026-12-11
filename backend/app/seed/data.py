@@ -1,9 +1,5 @@
-"""Fictional demo data loaded by the seed.
-
-All names, emails and products are invented. Dates are relative (days before
-or after "today") because the seed runs again on every fresh start-up, and the
-demo must always show realistic, non-expired data.
-"""
+"""Fictional demo data. Dates are relative to today because the seed runs
+on every fresh start-up."""
 
 from __future__ import annotations
 

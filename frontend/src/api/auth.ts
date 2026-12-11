@@ -1,4 +1,3 @@
-// API calls for signing in and out.
 import { ApiError, apiGet, apiPost } from "./client";
 
 export type Role = "engineer" | "reviewer" | "admin";
@@ -33,7 +32,6 @@ export function login(body: LoginRequest): Promise<CurrentUser> {
   return apiPost<CurrentUser>("/api/auth/login", body);
 }
 
-/** Signs out the current user. */
 export function logout(): Promise<{ message: string }> {
   return apiPost<{ message: string }>("/api/auth/logout");
 }

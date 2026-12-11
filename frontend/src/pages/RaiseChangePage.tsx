@@ -1,4 +1,3 @@
-// "Raise a change" (wireframe 3, US2): a new draft, optionally submitted.
 import Alert from "@mui/material/Alert";
 import Link from "@mui/material/Link";
 import Paper from "@mui/material/Paper";

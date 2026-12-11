@@ -1,5 +1,3 @@
-// Admin management of products and the standard change catalogue (US7).
-// There is no delete: `is_active: false` deactivates (soft delete).
 import { apiGet, apiPatch, apiPost } from "./client";
 
 export interface AdminProduct {

@@ -1,5 +1,3 @@
-// A change request's status as a labelled chip (text, not colour alone),
-// coloured for the current light or dark mode.
 import Chip from "@mui/material/Chip";
 import { useTheme } from "@mui/material/styles";
 

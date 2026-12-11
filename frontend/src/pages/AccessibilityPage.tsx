@@ -1,6 +1,3 @@
-// Accessibility statement, following the GOV.UK sample statement structure
-// for the Public Sector Bodies (Websites and Mobile Applications) (No. 2)
-// Accessibility Regulations 2018. Open to everyone, signed in or not.
 import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";

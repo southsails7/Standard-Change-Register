@@ -1,5 +1,3 @@
-// One change request: its details, reviews and the actions the server says
-// the signed-in user may take (Edit, Submit, Mark as implemented, Review).
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";

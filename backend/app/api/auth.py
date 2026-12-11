@@ -46,5 +46,4 @@ def logout():
 @auth_bp.get("/me")
 @login_required
 def me():
-    """Return the signed-in user and their role."""
     return json_response(UserResponse.model_validate(current_actor()))

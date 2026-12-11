@@ -12,24 +12,14 @@ from app.repositories.base import SqlAlchemyRepository
 
 
 class ReviewRepository(Protocol):
-    """Interface for reviews data access."""
+    def get(self, entity_id: int) -> Review | None: ...
 
-    def get(self, entity_id: int) -> Review | None:
-        """Return the review with this ID, or None."""
-        ...
+    def add(self, entity: Review) -> Review: ...
 
-    def add(self, entity: Review) -> Review:
-        """Stage a new review."""
-        ...
-
-    def list_for_change_request(self, change_request_id: int) -> list[Review]:
-        """Return a request's reviews, newest first."""
-        ...
+    def list_for_change_request(self, change_request_id: int) -> list[Review]: ...
 
 
 class SqlAlchemyReviewRepository(SqlAlchemyRepository[Review]):
-    """``ReviewRepository`` backed by SQLAlchemy."""
-
     model = Review
 
     def list_for_change_request(self, change_request_id: int) -> list[Review]:

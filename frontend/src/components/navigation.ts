@@ -1,6 +1,5 @@
-// The navigation drawer's links for each role (only pages the role can use).
 // "Decisions I have made" and "Users and roles" from the wireframes are out
-// of scope (section 17, row 1).
+// of scope (BUILD_PROMPT section 17, row 1).
 import type { Role } from "../api/auth";
 
 export interface NavItem {

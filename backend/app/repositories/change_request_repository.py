@@ -30,37 +30,21 @@ class ChangeRequestFilters:
 
 
 class ChangeRequestRepository(Protocol):
-    """Interface the change request service depends on."""
+    def get(self, entity_id: int) -> ChangeRequest | None: ...
 
-    def get(self, entity_id: int) -> ChangeRequest | None:
-        """Return the request with this ID, or None."""
-        ...
+    def add(self, entity: ChangeRequest) -> ChangeRequest: ...
 
-    def add(self, entity: ChangeRequest) -> ChangeRequest:
-        """Stage a new request (assigns its ID)."""
-        ...
-
-    def highest_reference_number(self) -> int:
-        """Return the largest CR number used so far (0 if there are none)."""
-        ...
+    def highest_reference_number(self) -> int: ...
 
     def list_page(
         self, page: PageRequest, filters: ChangeRequestFilters | None = None
-    ) -> Page[ChangeRequest]:
-        """Return one page of requests matching ``filters``, newest first."""
-        ...
+    ) -> Page[ChangeRequest]: ...
 
     def count_by_status(self, requester_id: int | None = None) -> dict[str, int]:
-        """Number of requests in each status (statuses with none are left out).
-
-        Args:
-            requester_id: Only this user's requests; None means everyone's.
-        """
+        """Number of requests in each status (statuses with none are left out)."""
         ...
 
-    def list_pending_review(self, page: PageRequest) -> Page[ChangeRequest]:
-        """Return one page of ``pending_review`` requests, oldest first (US5)."""
-        ...
+    def list_pending_review(self, page: PageRequest) -> Page[ChangeRequest]: ...
 
     def move_if_status(
         self,
@@ -73,16 +57,11 @@ class ChangeRequestRepository(Protocol):
 
         The check and the update are one SQL statement, so if two reviewers
         decide at the same moment only one of them succeeds (rule 7).
-
-        Returns:
-            True if the status changed; False if someone else changed it first.
         """
         ...
 
 
 class SqlAlchemyChangeRequestRepository(SqlAlchemyRepository[ChangeRequest]):
-    """``ChangeRequestRepository`` backed by SQLAlchemy."""
-
     model = ChangeRequest
 
     def highest_reference_number(self) -> int:
@@ -149,12 +128,8 @@ class SqlAlchemyChangeRequestRepository(SqlAlchemyRepository[ChangeRequest]):
         target: ChangeStatus,
         at: datetime,
     ) -> bool:
-        """``UPDATE ... WHERE id = :id AND status = :expected``.
-
-        The database applies the condition and the change atomically, so a
-        second, concurrent decision updates no rows. The ORM synchronises
-        ``change`` with the new values when the update succeeds.
-        """
+        """``UPDATE ... WHERE id = :id AND status = :expected``: a concurrent
+        second decision updates no rows."""
         result = self._session.execute(
             update(ChangeRequest)
             .where(

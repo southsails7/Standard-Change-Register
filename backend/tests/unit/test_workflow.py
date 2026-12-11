@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from app.exceptions import ConflictError
+from app.models import ChangeRequest
 from app.models.enums import ChangeStatus as S
 from app.services import workflow
 
@@ -20,21 +21,30 @@ ALLOWED = {
 }
 
 
+def change(status: S, reference: str = "CR-0001") -> ChangeRequest:
+    return ChangeRequest(reference=reference, status=status.value)
+
+
 @pytest.mark.parametrize("current", list(S))
 @pytest.mark.parametrize("target", list(S))
 def test_only_the_diagram_transitions_are_allowed(current: S, target: S) -> None:
     assert workflow.can_transition(current, target) is ((current, target) in ALLOWED)
 
 
-def test_every_status_has_transitions_and_a_label() -> None:
+def test_every_status_has_transitions() -> None:
     assert set(workflow.TRANSITIONS) == set(S)
-    assert set(workflow.STATUS_LABELS) == set(S)
+
+
+def test_status_labels_match_the_ui() -> None:
+    assert S.AUTO_APPROVED.label == "auto-approved"
+    assert S.PENDING_REVIEW.label == "pending review"
+    assert S.DRAFT.label == "draft"
 
 
 def test_invalid_transition_explains_why() -> None:
     with pytest.raises(ConflictError) as error:
         workflow.require_transition(
-            "CR-0003", S.AUTO_APPROVED, S.SUBMITTED, "submitted"
+            change(S.AUTO_APPROVED, "CR-0003"), S.SUBMITTED, "submitted"
         )
 
     assert error.value.message == (
@@ -43,12 +53,12 @@ def test_invalid_transition_explains_why() -> None:
 
 
 def test_valid_transition_does_not_raise() -> None:
-    workflow.require_transition("CR-0001", S.DRAFT, S.SUBMITTED, "submitted")
+    workflow.require_transition(change(S.DRAFT), S.SUBMITTED, "submitted")
 
 
 @pytest.mark.parametrize("status", [S.DRAFT, S.REJECTED])
 def test_draft_and_rejected_are_editable(status: S) -> None:
-    workflow.require_editable("CR-0001", status)
+    workflow.require_editable(change(status))
 
 
 @pytest.mark.parametrize(
@@ -56,4 +66,4 @@ def test_draft_and_rejected_are_editable(status: S) -> None:
 )
 def test_other_statuses_cannot_be_edited(status: S) -> None:
     with pytest.raises(ConflictError, match="Only draft and rejected"):
-        workflow.require_editable("CR-0001", status)
+        workflow.require_editable(change(status))

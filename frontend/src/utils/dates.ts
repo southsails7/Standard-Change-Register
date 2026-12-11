@@ -1,4 +1,3 @@
-// Date helpers. Business dates use UK time (Europe/London), as on the server.
 const LONDON = "Europe/London";
 
 /** Today's date in London as YYYY-MM-DD (the format of `<input type="date">`). */

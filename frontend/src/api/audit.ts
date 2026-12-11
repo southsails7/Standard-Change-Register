@@ -1,4 +1,3 @@
-// The audit log screen and CSV export (US9). Read-only.
 import type { Page } from "./changeRequests";
 import { apiGet } from "./client";
 

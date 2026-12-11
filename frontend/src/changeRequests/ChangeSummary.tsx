@@ -1,5 +1,3 @@
-// The labelled facts about a change request, shown on its page and in the
-// reviewer's decision panel.
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
@@ -8,7 +6,6 @@ import { StatusChip } from "../components/StatusChip";
 import { formatDate, formatDateTime } from "../utils/dates";
 import { riskLabel } from "./statuses";
 
-/** A labelled value in the summary list. */
 function SummaryRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <Stack direction={{ xs: "column", sm: "row" }} spacing={{ xs: 0, sm: 2 }}>

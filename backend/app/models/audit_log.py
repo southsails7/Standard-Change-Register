@@ -11,12 +11,7 @@ from app.models.user import User
 
 
 class AuditLog(CreatedAtMixin, Base):
-    """One recorded action.
-
-    Insert-only: the application has no code path that updates or deletes
-    these rows, and database triggers (see the initial migration) raise an
-    error on any UPDATE or DELETE.
-    """
+    """Insert-only: database triggers refuse any UPDATE or DELETE."""
 
     __tablename__ = "audit_logs"
     # The audit log screen sorts and filters by time.

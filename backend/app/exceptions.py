@@ -1,21 +1,10 @@
-"""Domain exceptions raised by services and schemas.
-
-They describe *what* went wrong in business terms and know nothing about HTTP.
-``app/errors.py`` is the only place that maps each one to a status code and the
-JSON error envelope, which keeps services free of web concerns.
-"""
+"""Domain exceptions. ``app/errors.py`` maps each to an HTTP status."""
 
 from __future__ import annotations
 
 
 class AppError(Exception):
-    """Base class for expected, user-facing errors.
-
-    Attributes:
-        code: Stable UPPER_SNAKE_CASE identifier sent to the client.
-        message: Plain-English explanation shown to the user.
-        fields: Per-field messages, for validation errors only.
-    """
+    """Base class for expected, user-facing errors."""
 
     code = "BAD_REQUEST"
 

@@ -20,7 +20,6 @@ catalogue_bp = Blueprint("catalogue", __name__)
 @catalogue_bp.get("/products")
 @login_required
 def list_products():
-    """Active products, A to Z."""
     products = get_services().catalogue.active_products()
     return json_response(
         ProductListResponse(

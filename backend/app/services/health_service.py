@@ -9,8 +9,6 @@ from app.repositories.health_repository import HealthRepository
 
 @dataclass(frozen=True)
 class HealthStatus:
-    """Result of a health check."""
-
     healthy: bool
     database: str
     version: str
@@ -22,14 +20,11 @@ class HealthStatus:
 
 
 class HealthService:
-    """Reports whether the application and its database are working."""
-
     def __init__(self, repository: HealthRepository, version: str) -> None:
         self._repository = repository
         self._version = version
 
     def check(self) -> HealthStatus:
-        """Check the database and return the overall health status."""
         reachable = self._repository.is_database_reachable()
         return HealthStatus(
             healthy=reachable,

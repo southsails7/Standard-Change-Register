@@ -1,6 +1,3 @@
-// Client-side rules for the decision form, mirroring the server's
-// (business rule 6): a comment is required to reject, optional to approve,
-// and 10–1000 characters when given.
 import { z } from "zod";
 
 import type { ChangeRequestDetail } from "../api/changeRequests";

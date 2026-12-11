@@ -10,13 +10,8 @@ from app.models.enums import Role
 
 @dataclass(frozen=True)
 class AuthenticatedUser:
-    """A lightweight, read-only snapshot of the signed-in user.
-
-    It implements the interface Flask-Login expects (``is_authenticated``,
-    ``get_id`` ...), so routes and services work with this simple object
-    instead of a database row. Services receive it as the "actor" for
-    ownership and role checks.
-    """
+    """A read-only snapshot of the signed-in user, passed to services as the
+    actor. Implements the interface Flask-Login expects."""
 
     id: int
     name: str
@@ -25,10 +20,8 @@ class AuthenticatedUser:
 
     @classmethod
     def from_model(cls, user: User) -> AuthenticatedUser:
-        """Build the snapshot from a ``User`` row."""
         return cls(id=user.id, name=user.name, email=user.email, role=Role(user.role))
 
-    # --- Flask-Login interface -------------------------------------------
     @property
     def is_authenticated(self) -> bool:
         """Always True: anonymous visitors are a different object."""
@@ -41,7 +34,6 @@ class AuthenticatedUser:
 
     @property
     def is_anonymous(self) -> bool:
-        """Always False."""
         return False
 
     def get_id(self) -> str:

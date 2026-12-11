@@ -1,10 +1,6 @@
-// Field definitions for the admin forms, and the zod schema built from them.
-// The rules mirror the server's schemas (app/schemas/catalogue.py); the
-// server is authoritative and its field errors are shown on the same inputs.
 import { z } from "zod";
 
 export interface FieldSpec {
-  /** Field name, matching the API body. */
   name: string;
   label: string;
   required: boolean;
@@ -29,7 +25,6 @@ function rule(field: FieldSpec) {
   return text.max(field.max, `${field.label} must be ${field.max} characters or fewer`);
 }
 
-/** One rule per field, from its spec. */
 export function schemaFor(fields: FieldSpec[]) {
   return z.object(Object.fromEntries(fields.map((field) => [field.name, rule(field)])));
 }

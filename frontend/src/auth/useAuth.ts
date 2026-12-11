@@ -1,4 +1,3 @@
-// Hooks for the signed-in user, built on TanStack Query.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -25,7 +24,6 @@ export function useCurrentUser() {
   });
 }
 
-/** Signs in and stores the returned user. */
 export function useLogin() {
   const queryClient = useQueryClient();
   return useMutation({

@@ -1,5 +1,3 @@
-// Dark mode switch: a toggle button (aria-pressed) with a visible label, so
-// its state is announced and does not rely on the icon (WCAG 4.1.2, 1.4.1).
 import Button from "@mui/material/Button";
 
 import { useColorMode } from "../theme/colorMode";

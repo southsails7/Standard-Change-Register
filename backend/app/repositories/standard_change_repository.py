@@ -12,36 +12,21 @@ from app.services.references import STANDARD_CHANGE_PREFIX
 
 
 class StandardChangeRepository(Protocol):
-    """Interface for catalogue data access."""
+    def get(self, entity_id: int) -> StandardChange | None: ...
 
-    def get(self, entity_id: int) -> StandardChange | None:
-        """Return the entry with this ID, or None."""
-        ...
+    def add(self, entity: StandardChange) -> StandardChange: ...
 
-    def add(self, entity: StandardChange) -> StandardChange:
-        """Stage a new entry."""
-        ...
+    def list_active(self) -> list[StandardChange]: ...
 
-    def list_active(self) -> list[StandardChange]:
-        """Return active entries in code order (SC-001 first)."""
-        ...
+    def list_all(self) -> list[StandardChange]: ...
 
-    def list_all(self) -> list[StandardChange]:
-        """Return every entry, active or not, in code order (admin)."""
-        ...
-
-    def highest_code_number(self) -> int:
-        """Return the largest SC number used so far (0 if there are none)."""
-        ...
+    def highest_code_number(self) -> int: ...
 
 
 class SqlAlchemyStandardChangeRepository(SqlAlchemyRepository[StandardChange]):
-    """``StandardChangeRepository`` backed by SQLAlchemy."""
-
     model = StandardChange
 
     def list_active(self) -> list[StandardChange]:
-        """Active catalogue entries, in code order."""
         statement = (
             select(StandardChange)
             .where(StandardChange.is_active)
@@ -50,7 +35,6 @@ class SqlAlchemyStandardChangeRepository(SqlAlchemyRepository[StandardChange]):
         return list(self._session.scalars(statement))
 
     def list_all(self) -> list[StandardChange]:
-        """Every entry, in code order."""
         statement = select(StandardChange).order_by(StandardChange.code)
         return list(self._session.scalars(statement))
 

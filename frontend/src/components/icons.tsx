@@ -1,5 +1,3 @@
-// Small inline icons (Material Symbols paths). Decorative only: the controls
-// that use them always have a text label or an accessible name.
 import SvgIcon, { type SvgIconProps } from "@mui/material/SvgIcon";
 
 export function MenuIcon(props: SvgIconProps) {

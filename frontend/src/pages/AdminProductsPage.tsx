@@ -1,4 +1,3 @@
-// Admin: products (US7). Duplicate names are refused by the server (409).
 import {
   createProduct,
   listAllProducts,

@@ -1,6 +1,3 @@
-// Colour mode (light or dark). Until someone chooses, the app follows the
-// operating system's setting (prefers-color-scheme); a choice is remembered
-// in localStorage on this device. Nothing about it is sent to the server.
 import type { PaletteMode } from "@mui/material/styles";
 import { createContext, useContext } from "react";
 

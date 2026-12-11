@@ -1,5 +1,3 @@
-// Dashboard cards: how many requests are in each status (US4). Each card is
-// a link that filters the list to that status.
 import Card from "@mui/material/Card";
 import CardActionArea from "@mui/material/CardActionArea";
 import Grid from "@mui/material/Grid";

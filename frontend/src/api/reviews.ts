@@ -1,4 +1,3 @@
-// API calls and types for the security review queue and decisions (US5, US6).
 import type { ChangeRequest, ChangeRequestDetail, Page } from "./changeRequests";
 import { apiGet, apiPost } from "./client";
 
@@ -15,7 +14,6 @@ export interface DecisionInput {
   comment: string | null;
 }
 
-/** Pending requests, oldest first. */
 export function getReviewQueue(page: number, pageSize: number) {
   return apiGet<Page<QueueItem>>(`/api/reviews/queue?page=${page}&page_size=${pageSize}`);
 }

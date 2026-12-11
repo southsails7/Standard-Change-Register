@@ -1,16 +1,13 @@
 """Products and the standard change catalogue (US7, rules 8 and 9).
 
-Anyone signed in can list the *active* items (for the "Raise a change" form
-and the read-only catalogue page). Admins can list everything, create, edit,
-deactivate and reactivate. Nothing is ever hard-deleted: deactivating sets
-``is_active = false``, which removes the item from dropdowns and from risk
-matching while keeping it on existing requests and in the audit trail.
+Everyone can list active items; admins manage all of them. Nothing is
+hard-deleted: deactivating hides an item from new requests and risk matching.
 """
 
 from __future__ import annotations
 
 import logging
-from typing import TypeVar
+from typing import ClassVar, Protocol
 
 from app.auth.identity import AuthenticatedUser
 from app.exceptions import ConflictError, NotFoundError
@@ -31,11 +28,20 @@ from app.services.references import standard_change_code
 
 logger = logging.getLogger(__name__)
 
-EntityT = TypeVar("EntityT", Product, StandardChange)
+
+class CatalogueItem(Protocol):
+    """What ``Product`` and ``StandardChange`` share for admin editing."""
+
+    EDITABLE_FIELDS: ClassVar[tuple[str, ...]]
+    UPDATED: ClassVar[AuditAction]
+    DEACTIVATED: ClassVar[AuditAction]
+    REACTIVATED: ClassVar[AuditAction]
+    is_active: bool
+
+    def audit_identity(self) -> dict[str, object]: ...
 
 
 class CatalogueService:
-    """Lists, creates and maintains products and catalogue entries."""
 
     def __init__(
         self,
@@ -49,26 +55,16 @@ class CatalogueService:
         self._audit = audit
         self._uow = unit_of_work
 
-    # --- everyone: active items ----------------------------------------------
     def active_products(self) -> list[Product]:
-        """Products that can receive new requests (rule 9)."""
         return self._products.list_active()
 
     def active_standard_changes(self) -> list[StandardChange]:
-        """Catalogue entries that can still be matched (rule 9)."""
         return self._standard_changes.list_active()
 
-    # --- admin: products -----------------------------------------------------
     def all_products(self) -> list[Product]:
-        """Every product, including inactive ones, A to Z."""
         return self._products.list_all()
 
     def create_product(self, actor: AuthenticatedUser, data: ProductCreate) -> Product:
-        """Add a product (audited as ``PRODUCT_CREATED``).
-
-        Raises:
-            ConflictError: a product with this name already exists (any case).
-        """
         self._require_unique_name(data.name)
         product = self._products.add(
             Product(name=data.name, description=data.description, is_active=True)
@@ -83,42 +79,21 @@ class CatalogueService:
     def update_product(
         self, actor: AuthenticatedUser, product_id: int, data: ProductUpdate
     ) -> Product:
-        """Edit, deactivate or reactivate a product.
-
-        Raises:
-            NotFoundError: no such product.
-            ConflictError: the new name is already used by another product.
-        """
         product = self._products.get(product_id)
         if product is None:
             raise NotFoundError("Product not found.")
         if "name" in data.model_fields_set and data.name is not None:
             self._require_unique_name(data.name, ignore_id=product.id)
-        self._apply(
-            actor,
-            product,
-            data,
-            fields=("name", "description"),
-            identity=lambda: {"product": product.name},
-            actions=(
-                AuditAction.PRODUCT_UPDATED,
-                AuditAction.PRODUCT_DEACTIVATED,
-                AuditAction.PRODUCT_REACTIVATED,
-            ),
-        )
+        self._apply(actor, product, data)
         return product
 
-    # --- admin: standard changes ---------------------------------------------
     def all_standard_changes(self) -> list[StandardChange]:
-        """Every catalogue entry, including inactive ones, in code order."""
         return self._standard_changes.list_all()
 
     def create_standard_change(
         self, actor: AuthenticatedUser, data: StandardChangeCreate
     ) -> StandardChange:
-        """Add a catalogue entry with the next system-generated code
-        (``SC-008`` ...), audited as ``SC_CREATED``. Codes are never reused,
-        because entries are never deleted, and the column is UNIQUE."""
+        """Codes are generated (SC-008, ...) and never reused."""
         code = standard_change_code(self._standard_changes.highest_code_number() + 1)
         entry = self._standard_changes.add(
             StandardChange(
@@ -141,81 +116,44 @@ class CatalogueService:
     def update_standard_change(
         self, actor: AuthenticatedUser, entry_id: int, data: StandardChangeUpdate
     ) -> StandardChange:
-        """Edit, deactivate or reactivate a catalogue entry. A deactivated
-        entry is no longer offered or matched (rule 9).
-
-        Raises:
-            NotFoundError: no such entry.
-        """
         entry = self._standard_changes.get(entry_id)
         if entry is None:
             raise NotFoundError("Standard change not found.")
-        self._apply(
-            actor,
-            entry,
-            data,
-            fields=("title", "description"),
-            identity=lambda: {"code": entry.code},
-            actions=(
-                AuditAction.SC_UPDATED,
-                AuditAction.SC_DEACTIVATED,
-                AuditAction.SC_REACTIVATED,
-            ),
-        )
+        self._apply(actor, entry, data)
         return entry
 
-    # --- helpers -------------------------------------------------------------
     def _apply(
-        self,
-        actor: AuthenticatedUser,
-        entity: EntityT,
-        data: UpdateSchema,
-        fields: tuple[str, ...],
-        identity,
-        actions: tuple[AuditAction, AuditAction, AuditAction],
+        self, actor: AuthenticatedUser, item: CatalogueItem, data: UpdateSchema
     ) -> None:
-        """Apply a PATCH to a product or catalogue entry and audit it.
-
-        Field edits are audited as *updated* (with the changed field names);
-        a change to ``is_active`` is audited separately as *deactivated* or
-        *reactivated*. If nothing actually changes, nothing is written.
-
-        Args:
-            identity: Returns the details that name the item in the audit row.
-            actions: The (updated, deactivated, reactivated) audit actions.
-        """
-        updated, deactivated, reactivated = actions
+        """Apply a PATCH and audit it: field edits as *updated*, and a change
+        to ``is_active`` as *deactivated* or *reactivated*."""
         changed = [
             name
-            for name in fields
+            for name in item.EDITABLE_FIELDS
             if name in data.model_fields_set
-            and getattr(data, name) != getattr(entity, name)
+            and getattr(data, name) != getattr(item, name)
         ]
         for name in changed:
-            setattr(entity, name, getattr(data, name))
+            setattr(item, name, getattr(data, name))
         new_active = getattr(data, "is_active", None)
-        toggled = (
-            "is_active" in data.model_fields_set and new_active != entity.is_active
-        )
+        toggled = "is_active" in data.model_fields_set and new_active != item.is_active
         if toggled:
-            entity.is_active = bool(new_active)
+            item.is_active = bool(new_active)
         if not changed and not toggled:
             return
         if changed:
             self._audit.record(
-                updated, actor.id, details={**identity(), "changed": changed}
+                item.UPDATED,
+                actor.id,
+                details={**item.audit_identity(), "changed": changed},
             )
         if toggled:
-            self._audit.record(
-                reactivated if entity.is_active else deactivated,
-                actor.id,
-                details=identity(),
-            )
+            action = item.REACTIVATED if item.is_active else item.DEACTIVATED
+            self._audit.record(action, actor.id, details=item.audit_identity())
         self._uow.commit()
-        logger.info("%r updated by user %s: %s", entity, actor.id, changed or "status")
+        logger.info("%r updated by user %s: %s", item, actor.id, changed or "status")
 
     def _require_unique_name(self, name: str, ignore_id: int | None = None) -> None:
-        """Product names are unique, ignoring case (US7: duplicates are 409)."""
         existing = self._products.get_by_name(name)
         if existing is not None and existing.id != ignore_id:
             raise ConflictError(f"A product called {existing.name} already exists.")

@@ -4,14 +4,13 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import MetaData
+from sqlalchemy import Boolean, MetaData, true
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from app.clock import utc_now
 from app.models.types import UTCDateTime
 
-#: Predictable constraint names, so Alembic migrations work on SQLite and
-#: Postgres alike (unnamed constraints cannot be altered or dropped reliably).
+# Named constraints, so Alembic can alter them on SQLite and Postgres alike.
 NAMING_CONVENTION = {
     "ix": "ix_%(column_0_label)s",
     "uq": "uq_%(table_name)s_%(column_0_name)s",
@@ -22,8 +21,6 @@ NAMING_CONVENTION = {
 
 
 class Base(DeclarativeBase):
-    """Base class for all models."""
-
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
 
@@ -32,4 +29,13 @@ class CreatedAtMixin:
 
     created_at: Mapped[datetime] = mapped_column(
         UTCDateTime(), default=utc_now, nullable=False
+    )
+
+
+class ActivatableMixin:
+    """Soft delete (rule 8): inactive rows leave dropdowns and risk matching
+    but stay on existing requests and in the audit trail."""
+
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
     )

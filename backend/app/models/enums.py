@@ -1,9 +1,4 @@
-"""Fixed sets of values used across the app.
-
-SQLite has no enum type, so these values are stored as TEXT and enforced with
-CHECK constraints built from the same enums (see ``check_in``). Keeping one
-definition means the database, services and API can never disagree.
-"""
+"""Fixed sets of values, stored as TEXT and enforced by CHECK constraints."""
 
 from __future__ import annotations
 
@@ -11,20 +6,15 @@ from enum import StrEnum
 
 
 class Role(StrEnum):
-    """What a user is allowed to do."""
-
     ENGINEER = "engineer"
     REVIEWER = "reviewer"
     ADMIN = "admin"
 
 
 class ChangeStatus(StrEnum):
-    """Change request workflow states (see docs/architecture/workflow.png).
-
-    ``SUBMITTED`` is transient: on submit the classifier runs immediately and
-    the request moves to ``AUTO_APPROVED`` or ``PENDING_REVIEW`` in the same
-    transaction.
-    """
+    """Workflow states. ``SUBMITTED`` is transient: classification moves the
+    request on to ``AUTO_APPROVED`` or ``PENDING_REVIEW`` in the same
+    transaction."""
 
     DRAFT = "draft"
     SUBMITTED = "submitted"
@@ -34,23 +24,34 @@ class ChangeStatus(StrEnum):
     REJECTED = "rejected"
     IMPLEMENTED = "implemented"
 
+    @property
+    def label(self) -> str:
+        """The name users see, matching the UI's status chips."""
+        if self is ChangeStatus.AUTO_APPROVED:
+            return "auto-approved"
+        return self.value.replace("_", " ")
+
 
 class RiskLevel(StrEnum):
-    """Result of risk classification."""
 
     LOW = "low"
     HIGH = "high"
 
 
 class ReviewDecision(StrEnum):
-    """A security reviewer's decision."""
-
     APPROVED = "approved"
     REJECTED = "rejected"
 
+    @property
+    def outcome(self) -> ChangeStatus:
+        return ChangeStatus(self.value)
+
+    @property
+    def audit_action(self) -> AuditAction:
+        return AuditAction(f"CR_{self.name}")
+
 
 class AuditAction(StrEnum):
-    """Every action written to the audit log (UPPER_SNAKE_CASE)."""
 
     LOGIN_SUCCESS = "LOGIN_SUCCESS"
     LOGIN_FAILED = "LOGIN_FAILED"
@@ -77,6 +78,6 @@ class AuditAction(StrEnum):
 
 
 def check_in(column: str, enum: type[StrEnum]) -> str:
-    """Return SQL for ``column IN ('a', 'b', ...)`` from an enum's values."""
+    """SQL for ``column IN ('a', 'b', ...)`` from an enum's values."""
     values = ", ".join(f"'{member.value}'" for member in enum)
     return f"{column} IN ({values})"

@@ -1,4 +1,3 @@
-// TanStack Query hooks for the review queue and decisions.
 import {
   keepPreviousData,
   useMutation,

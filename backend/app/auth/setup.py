@@ -12,11 +12,8 @@ from app.extensions import csrf, login_manager
 
 
 def init_auth(app: Flask) -> None:
-    """Attach Flask-Login and CSRF protection to ``app``.
-
-    CSRF protects every POST/PATCH/PUT/DELETE. The SPA gets a token from
-    ``GET /api/auth/csrf`` and sends it in the ``X-CSRFToken`` header.
-    """
+    """CSRF protects every unsafe method; the SPA gets a token from
+    ``GET /api/auth/csrf`` and sends it as ``X-CSRFToken``."""
     login_manager.init_app(app)
     csrf.init_app(app)
 

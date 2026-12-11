@@ -1,6 +1,3 @@
-// Values, client-side rules and API conversion for the change request form.
-// The rules mirror the server's (title 5–120, description 10–2000, planned
-// date today or later in UK time) so errors show before anything is sent.
 import { z } from "zod";
 
 import type { StandardChange } from "../api/catalogue";
@@ -79,7 +76,6 @@ export function valuesFromDetail(
   };
 }
 
-/** Converts form values to the API body. */
 export function toInput(values: ChangeRequestFormValues): ChangeRequestInput {
   return {
     product_id: Number(values.product_id),

@@ -1,4 +1,3 @@
-// Display helpers for roles and users.
 import type { Role } from "../api/auth";
 
 /** Role names as shown in the app bar chip (matching the wireframes). */

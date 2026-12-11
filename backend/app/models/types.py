@@ -11,13 +11,8 @@ from sqlalchemy.types import TypeDecorator
 
 
 class UTCDateTime(TypeDecorator[datetime]):
-    """A timestamp that is always UTC.
-
-    SQLite has no time zone support and returns naive datetimes. This type
-    stores naive UTC values and always returns timezone-aware UTC datetimes, so
-    comparisons such as ``locked_until > now`` are always like-for-like on both
-    SQLite and Postgres.
-    """
+    """Stores naive UTC (SQLite has no time zones) and always returns aware
+    UTC datetimes, so comparisons work the same on SQLite and Postgres."""
 
     impl = DateTime
     cache_ok = True
@@ -25,7 +20,6 @@ class UTCDateTime(TypeDecorator[datetime]):
     def process_bind_param(
         self, value: datetime | None, dialect: Dialect
     ) -> datetime | None:
-        """Convert an aware datetime to naive UTC before saving."""
         if value is None:
             return None
         if value.tzinfo is None:
@@ -33,7 +27,6 @@ class UTCDateTime(TypeDecorator[datetime]):
         return value.astimezone(timezone.utc).replace(tzinfo=None)
 
     def process_result_value(self, value: Any, dialect: Dialect) -> datetime | None:
-        """Mark a loaded naive value as UTC."""
         if value is None:
             return None
         return value.replace(tzinfo=timezone.utc)

@@ -1,4 +1,3 @@
-// API calls and types for change requests and the dashboard (US2–US4, US8).
 import { apiGet, apiPatch, apiPost } from "./client";
 
 export type ChangeStatus =

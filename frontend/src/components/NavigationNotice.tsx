@@ -1,5 +1,3 @@
-// Shows a message passed through navigation state (US10), for example
-// "You have signed out." after redirecting to the sign-in page.
 import Alert from "@mui/material/Alert";
 import Snackbar from "@mui/material/Snackbar";
 import { useState } from "react";

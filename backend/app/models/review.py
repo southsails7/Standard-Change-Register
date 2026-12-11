@@ -16,11 +16,8 @@ from app.models.user import User
 
 
 class Review(Base):
-    """A security reviewer's decision on a high-risk change request.
-
-    The database itself refuses a rejection without a comment, as a second
-    line of defence behind the service-layer rule.
-    """
+    """A reviewer's decision. The database also refuses a rejection without
+    a comment."""
 
     __tablename__ = "reviews"
     __table_args__ = (

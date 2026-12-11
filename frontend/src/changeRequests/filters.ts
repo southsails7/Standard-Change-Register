@@ -1,5 +1,3 @@
-// Reading and writing the change request filters in the URL (US8: filters
-// are reflected in the query string, so Back and shared links keep them).
 import {
   NO_FILTERS,
   type ChangeRequestFilters,

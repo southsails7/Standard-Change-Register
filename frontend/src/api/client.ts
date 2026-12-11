@@ -1,6 +1,3 @@
-// Thin wrapper around fetch for the same-origin JSON API.
-// It is the single place that handles JSON, the error envelope and CSRF tokens.
-
 /** Shape of the server's error envelope: {"error": {...}}. */
 export interface ApiErrorBody {
   code: string;
@@ -103,17 +100,14 @@ async function sendWithCsrf<T>(method: Method, path: string, body?: unknown): Pr
   }
 }
 
-/** GETs `path` and returns the parsed JSON body. */
 export function apiGet<T>(path: string): Promise<T> {
   return send<T>("GET", path);
 }
 
-/** POSTs `body` as JSON (with CSRF protection). */
 export function apiPost<T>(path: string, body?: unknown): Promise<T> {
   return sendWithCsrf<T>("POST", path, body);
 }
 
-/** PATCHes `body` as JSON (with CSRF protection). */
 export function apiPatch<T>(path: string, body: unknown): Promise<T> {
   return sendWithCsrf<T>("PATCH", path, body);
 }

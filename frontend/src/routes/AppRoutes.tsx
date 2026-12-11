@@ -1,4 +1,3 @@
-// Route table: one entry per page, each with its role guard.
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router";
 
 import { AccessibilityPage } from "../pages/AccessibilityPage";

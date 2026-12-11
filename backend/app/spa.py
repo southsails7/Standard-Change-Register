@@ -1,9 +1,5 @@
-"""Serves the built React single-page app with a fallback to ``index.html``.
-
-Real files (JavaScript, CSS, images) are served as-is. Any other non-API path
-returns ``index.html`` so React Router can handle it, including its own
-"Page not found" page. Unknown ``/api/*`` paths return the JSON 404 instead.
-"""
+"""Serves the built React app. Unknown non-API paths get ``index.html`` for
+React Router; unknown ``/api/*`` paths get the JSON 404."""
 
 from __future__ import annotations
 

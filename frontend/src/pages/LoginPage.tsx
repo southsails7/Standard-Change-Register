@@ -1,5 +1,3 @@
-// Sign in page (wireframe 1). Client-side checks mirror the server for fast
-// feedback, but the server's answer is authoritative.
 import { zodResolver } from "@hookform/resolvers/zod";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";

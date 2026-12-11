@@ -1,4 +1,3 @@
-// Confirmation messages shown after each change request action (US10).
 import type { ChangeRequestDetail } from "../api/changeRequests";
 
 export function savedMessage(change: ChangeRequestDetail): string {

@@ -33,8 +33,6 @@ class LockoutPolicy:
 
 
 class AuthService:
-    """Checks credentials, applies lockout and audits every attempt."""
-
     def __init__(
         self,
         users: UserRepository,
@@ -56,10 +54,8 @@ class AuthService:
     def login(self, email: str, password: str) -> AuthenticatedUser:
         """Return the user if the credentials are valid.
 
-        Raises:
-            AuthenticationError: unknown email, inactive account or wrong
-                password (always the same message).
-            AccountLockedError: the account is locked, or this failure locked it.
+        Unknown email, inactive account and wrong password give the same
+        error, so the response never reveals which accounts exist.
         """
         user = self._users.get_by_email(email)
         if user is None:
@@ -89,13 +85,10 @@ class AuthService:
         self._audit.record(AuditAction.LOGOUT, user.id)
         self._uow.commit()
 
-    # --- helpers -----------------------------------------------------------
     def _is_locked(self, user: User) -> bool:
-        """True while ``locked_until`` is in the future."""
         return user.locked_until is not None and user.locked_until > self._clock.now()
 
     def _locked_message(self, user: User) -> str:
-        """Tell the user how long to wait (rounded up to whole minutes)."""
         assert user.locked_until is not None
         seconds = (user.locked_until - self._clock.now()).total_seconds()
         minutes = max(1, math.ceil(seconds / 60))
@@ -106,7 +99,6 @@ class AuthService:
         )
 
     def _handle_wrong_password(self, user: User) -> None:
-        """Count the failure; lock the account when the limit is reached."""
         user.failed_logins += 1
         attempt = user.failed_logins
         if attempt < self._policy.max_attempts:
@@ -133,7 +125,6 @@ class AuthService:
     def _record_failure(
         self, user: User, *, reason: str, attempt: int | None = None
     ) -> None:
-        """Audit and commit a failed attempt for a known user."""
         self._audit.record(
             AuditAction.LOGIN_FAILED,
             user.id,
@@ -143,7 +134,6 @@ class AuthService:
         logger.warning("Sign-in failed for user %s: %s", user.id, reason)
 
     def _failure_details(self, reason: str, attempt: int | None) -> dict[str, object]:
-        """Audit details for a failure, e.g. attempt 2 of 5."""
         details: dict[str, object] = {"reason": reason}
         if attempt is not None:
             details["attempt"] = attempt
@@ -151,7 +141,6 @@ class AuthService:
         return details
 
     def _complete_login(self, user: User) -> AuthenticatedUser:
-        """Reset the lockout counters, audit success and return the user."""
         user.failed_logins = 0
         user.locked_until = None
         self._audit.record(AuditAction.LOGIN_SUCCESS, user.id)

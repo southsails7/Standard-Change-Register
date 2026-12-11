@@ -19,9 +19,8 @@ from app.models.user import User
 class ChangeRequest(CreatedAtMixin, Base):
     """A request to make a production change.
 
-    ``risk_level`` is a deliberate denormalisation: it could be derived from
-    ``standard_change_id``, but storing it records the classification made at
-    submit time. It is set only by the risk classifier, and is NULL for drafts.
+    ``risk_level`` records the classification made at submit time (NULL for
+    drafts), so it stays correct if the catalogue changes later.
     """
 
     __tablename__ = "change_requests"
@@ -58,6 +57,18 @@ class ChangeRequest(CreatedAtMixin, Base):
     product: Mapped[Product] = relationship()
     requester: Mapped[User] = relationship()
     standard_change: Mapped[StandardChange | None] = relationship()
+
+    @property
+    def current_status(self) -> ChangeStatus:
+        return ChangeStatus(self.status)
+
+    def is_raised_by(self, user_id: int) -> bool:
+        return self.requester_id == user_id
+
+    def move_to(self, status: ChangeStatus, at: datetime) -> None:
+        """Change status. Callers check the move with ``workflow`` first."""
+        self.status = status.value
+        self.updated_at = at
 
     def __repr__(self) -> str:
         return f"<ChangeRequest {self.reference} {self.status}>"

@@ -1,6 +1,5 @@
-// Catches errors thrown while rendering any page (US10: a custom error page,
-// never a blank screen). Deliberately self-contained, without the app bar or
-// data hooks, so it still works if one of those is what failed.
+// Self-contained (no app bar or data hooks), so it still works if one of
+// those is what failed.
 import Button from "@mui/material/Button";
 import Container from "@mui/material/Container";
 import Stack from "@mui/material/Stack";

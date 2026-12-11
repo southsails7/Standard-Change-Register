@@ -13,11 +13,7 @@ from app.models.types import UTCDateTime
 
 
 class User(CreatedAtMixin, Base):
-    """A person who can sign in: engineer, reviewer or admin.
-
-    ``failed_logins`` and ``locked_until`` support login lockout (US1); they
-    are an addition to the ERD (docs/DECISIONS.md D13).
-    """
+    """``failed_logins`` and ``locked_until`` support lockout (US1, D13)."""
 
     __tablename__ = "users"
     __table_args__ = (

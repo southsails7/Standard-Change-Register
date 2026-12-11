@@ -1,6 +1,5 @@
-// Status labels and chip colours, for light and dark mode. Every status always
-// shows its text label, so colour is never the only cue (WCAG 1.4.1). Each
-// pair meets AA contrast (checked in tests/statuses.test.tsx).
+// Every status shows its text label, so colour is never the only cue
+// (WCAG 1.4.1). Each colour pair's contrast is checked in tests/statuses.test.tsx.
 import type { PaletteMode } from "@mui/material/styles";
 
 import type { ChangeStatus, RiskLevel } from "../api/changeRequests";

@@ -1,4 +1,3 @@
-// TanStack Query hooks for change requests and the catalogue lists.
 import {
   keepPreviousData,
   useMutation,

@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Any
 
 from app.clock import Clock
-from app.models import AuditLog
+from app.models import AuditLog, ChangeRequest
 from app.models.enums import AuditAction
 from app.repositories.audit_repository import AuditRepository
 
@@ -16,12 +16,11 @@ logger = logging.getLogger(__name__)
 
 
 class AuditService:
-    """Records actions in the insert-only audit log.
+    """Stages rows in the insert-only audit log.
 
-    Every other service uses this class; routes never write audit rows. It
-    does not commit: the calling service commits the audit row in the same
-    transaction as the change it describes, so the two cannot get out of step.
-    Never pass passwords or session tokens in ``details``.
+    It never commits: the caller commits the row with the change it
+    describes, so the two cannot get out of step. Never put passwords or
+    session tokens in ``details``.
     """
 
     def __init__(self, repository: AuditRepository, clock: Clock) -> None:
@@ -37,15 +36,7 @@ class AuditService:
         details: dict[str, Any] | None = None,
         at: datetime | None = None,
     ) -> AuditLog:
-        """Stage an audit row and log it at INFO level.
-
-        Args:
-            action: What happened.
-            user_id: Who did it.
-            change_request_id: The change request involved, if any.
-            details: Extra context, stored as JSON.
-            at: When it happened; defaults to now (the seed passes past times).
-        """
+        """``at`` defaults to now; the seed passes past times."""
         entry = AuditLog(
             action=action.value,
             user_id=user_id,
@@ -61,3 +52,18 @@ class AuditService:
             change_request_id,
         )
         return entry
+
+    def record_change(
+        self,
+        action: AuditAction,
+        user_id: int,
+        change: ChangeRequest,
+        **details: Any,
+    ) -> AuditLog:
+        """Audit an action on a change request, always naming its reference."""
+        return self.record(
+            action,
+            user_id,
+            change_request_id=change.id,
+            details={"reference": change.reference, **details},
+        )

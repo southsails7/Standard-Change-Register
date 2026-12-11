@@ -22,13 +22,8 @@ FORBIDDEN_MESSAGE = "You do not have permission to do that."
 
 
 def role_required(*roles: Role) -> Callable[[Callable[P, R]], Callable[P, R]]:
-    """Allow a route only for signed-in users with one of ``roles``.
-
-    With no roles, any signed-in user is allowed. Returns 401 for anonymous
-    visitors and 403 (logged as a refused action) for the wrong role.
-    Ownership checks ("only the requester ...") belong in services, because
-    they depend on the data, not just the role.
-    """
+    """401 if signed out, 403 if the role is not one of ``roles`` (any
+    signed-in user when none are given). Ownership is checked in services."""
 
     def decorator(view: Callable[P, R]) -> Callable[P, R]:
         @wraps(view)
@@ -50,7 +45,6 @@ def role_required(*roles: Role) -> Callable[[Callable[P, R]], Callable[P, R]]:
     return decorator
 
 
-#: Any signed-in user, whatever their role.
 login_required = role_required()
 
 
