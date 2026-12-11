@@ -7,12 +7,8 @@ from flask import Blueprint
 from app.api.responses import json_response
 from app.auth.decorators import login_required
 from app.container import get_services
-from app.schemas.catalogue import (
-    ProductListResponse,
-    ProductResponse,
-    StandardChangeListResponse,
-    StandardChangeResponse,
-)
+from app.schemas.catalogue import ProductResponse, StandardChangeResponse
+from app.schemas.common import ItemsResponse
 
 catalogue_bp = Blueprint("catalogue", __name__)
 
@@ -22,8 +18,8 @@ catalogue_bp = Blueprint("catalogue", __name__)
 def list_products():
     products = get_services().catalogue.active_products()
     return json_response(
-        ProductListResponse(
-            items=[ProductResponse.model_validate(item) for item in products]
+        ItemsResponse[ProductResponse].from_items(
+            products, ProductResponse.model_validate
         )
     )
 
@@ -34,7 +30,7 @@ def list_standard_changes():
     """Active catalogue entries, SC-001 first."""
     entries = get_services().catalogue.active_standard_changes()
     return json_response(
-        StandardChangeListResponse(
-            items=[StandardChangeResponse.model_validate(item) for item in entries]
+        ItemsResponse[StandardChangeResponse].from_items(
+            entries, StandardChangeResponse.model_validate
         )
     )

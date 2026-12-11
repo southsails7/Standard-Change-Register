@@ -113,6 +113,9 @@ def test_timestamps_round_trip_as_utc(session: Session) -> None:
 
 
 # --- migrations -----------------------------------------------------------------
+# Alembic cannot reflect expression indexes on SQLite, so it skips
+# uq_products_name_lower (with a warning); test_duplicates.py checks it.
+@pytest.mark.filterwarnings("ignore:.*expression-based index")
 def test_migrations_match_the_models(tmp_path: Path) -> None:
     url = sqlite_url(tmp_path / "check.db")
     run_migrations(url)

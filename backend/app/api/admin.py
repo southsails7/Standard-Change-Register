@@ -14,15 +14,14 @@ from app.auth.decorators import current_actor, role_required
 from app.container import get_services
 from app.models.enums import Role
 from app.schemas.catalogue import (
-    AdminProductListResponse,
     AdminProductResponse,
-    AdminStandardChangeListResponse,
     AdminStandardChangeResponse,
     ProductCreate,
     ProductUpdate,
     StandardChangeCreate,
     StandardChangeUpdate,
 )
+from app.schemas.common import ItemsResponse
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -35,8 +34,8 @@ def list_products():
     """Every product, active or not, A to Z."""
     products = get_services().catalogue.all_products()
     return json_response(
-        AdminProductListResponse(
-            items=[AdminProductResponse.model_validate(item) for item in products]
+        ItemsResponse[AdminProductResponse].from_items(
+            products, AdminProductResponse.model_validate
         )
     )
 
@@ -65,8 +64,8 @@ def list_standard_changes():
     """Every catalogue entry, active or not, in code order."""
     entries = get_services().catalogue.all_standard_changes()
     return json_response(
-        AdminStandardChangeListResponse(
-            items=[AdminStandardChangeResponse.model_validate(item) for item in entries]
+        ItemsResponse[AdminStandardChangeResponse].from_items(
+            entries, AdminStandardChangeResponse.model_validate
         )
     )
 

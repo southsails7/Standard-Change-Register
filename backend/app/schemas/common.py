@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Generic, TypeVar
+from collections.abc import Iterable
+from typing import Any, Callable, Generic, TypeVar
 
 from pydantic import Field
 
@@ -35,16 +36,30 @@ class PageResponse(ResponseSchema, Generic[ItemT]):
 
     @classmethod
     def from_page(
-        cls, page: Page[object], item_schema: type[ResponseSchema]
+        cls, page: Page[Any], convert: Callable[[Any], ItemT]
     ) -> PageResponse[ItemT]:
-        """Build the response, converting each item with ``item_schema``."""
+        """Build the response, converting each item with ``convert`` (usually
+        a schema's ``model_validate``)."""
         return cls(
-            items=[item_schema.model_validate(item) for item in page.items],
+            items=[convert(item) for item in page.items],
             total=page.total,
             page=page.page,
             page_size=page.page_size,
             pages=page.pages,
         )
+
+
+class ItemsResponse(ResponseSchema, Generic[ItemT]):
+    """A whole list, unpaged: ``{"items": [...]}``."""
+
+    items: list[ItemT]
+
+    @classmethod
+    def from_items(
+        cls, items: Iterable[Any], convert: Callable[[Any], ItemT]
+    ) -> ItemsResponse[ItemT]:
+        """Build the response, converting each item with ``convert``."""
+        return cls(items=[convert(item) for item in items])
 
 
 class UserSummary(ResponseSchema):

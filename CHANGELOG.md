@@ -10,6 +10,35 @@ each design choice are in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## [Unreleased]
 
+### Added
+
+- `backend/tests/unit/test_frontend_contract.py` fails if the front end's
+  roles, statuses, risk levels, decisions, actions or audit action list
+  drift from the back-end enums.
+
+### Changed
+
+- **Refactor, no change in behaviour:**
+  - back end: one `highest_number` query for CR and SC numbering; one
+    `VALIDATION_MESSAGE`; `PageResponse.from_page` takes any converter, so
+    the review queue no longer builds its page by hand; one generic
+    `ItemsResponse[T]` replaces four list schemas; `require_found` and
+    `find_change_request` replace copied "not found" checks; unused
+    `ChangeRequestService.available_actions` removed;
+  - front end: `Page<T>`, `apiGetItems` and `queryString` live in
+    `api/client.ts`, replacing two copies of `ListResponse` and three
+    query-string builders.
+
+### Fixed
+
+- Two change requests (or catalogue entries) created at the same moment
+  could get the same number, and the second failed with a 500. A clash with
+  a unique rule is now a 409, and the next number is tried, up to three
+  times (D50).
+- Two admins could add product names that differ only in case at the same
+  moment. Migration `0002` adds a case-insensitive unique index, and a clash
+  gets the usual "A product called … already exists." (D50)
+
 ## [0.0.8] - 2026-12-07
 
 ### Changed

@@ -6,12 +6,12 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Protocol
 
-from sqlalchemy import Integer, Select, cast, func, or_, select, update
+from sqlalchemy import Select, func, or_, select, update
 from sqlalchemy.orm import selectinload
 
 from app.models import ChangeRequest
 from app.models.enums import ChangeStatus
-from app.repositories.base import SqlAlchemyRepository
+from app.repositories.base import SqlAlchemyRepository, highest_number
 from app.repositories.pagination import Page, PageRequest, escape_like, paginate
 from app.services.references import CHANGE_REQUEST_PREFIX
 
@@ -65,13 +65,9 @@ class SqlAlchemyChangeRequestRepository(SqlAlchemyRepository[ChangeRequest]):
     model = ChangeRequest
 
     def highest_reference_number(self) -> int:
-        """Read the number part of every reference ("CR-0012" → 12) and take
-        the maximum. Works on SQLite and Postgres."""
-        number = cast(
-            func.substr(ChangeRequest.reference, len(CHANGE_REQUEST_PREFIX) + 1),
-            Integer,
+        return highest_number(
+            self._session, ChangeRequest.reference, CHANGE_REQUEST_PREFIX
         )
-        return self._session.scalar(select(func.max(number))) or 0
 
     def list_page(
         self, page: PageRequest, filters: ChangeRequestFilters | None = None

@@ -30,7 +30,7 @@ CHECK constraints generated from the Python enums in `app/models/enums.py`.
 | Column | Type | Rules |
 |---|---|---|
 | id | INTEGER | PK |
-| name | VARCHAR(100) | NOT NULL, UNIQUE |
+| name | VARCHAR(100) | NOT NULL, UNIQUE, and unique ignoring case (`uq_products_name_lower` on `lower(name)`) |
 | description | TEXT | NULL |
 | owner_id | INTEGER | FK → users.id, NULL |
 | is_active | BOOLEAN | NOT NULL, default true (soft delete) |
@@ -125,6 +125,7 @@ alter them reliably on both SQLite and Postgres.
 | Revision | Description |
 |---|---|
 | `0001` | Initial schema: the six tables, indexes, CHECK constraints and audit triggers |
+| `0002` | Product names unique ignoring case: a unique index on `lower(name)` (D50) |
 
 Commands (run from `backend/`; the URL comes from `DATABASE_URL`, or the
 development default):

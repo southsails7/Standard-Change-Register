@@ -8,7 +8,7 @@ from datetime import date
 
 from app.auth.identity import AuthenticatedUser
 from app.clock import Clock
-from app.exceptions import NotFoundError, ValidationFailedError
+from app.exceptions import VALIDATION_MESSAGE, ValidationFailedError
 from app.models import ChangeRequest, Review
 from app.models.enums import AuditAction, ChangeStatus
 from app.repositories.base import UnitOfWork
@@ -24,12 +24,12 @@ from app.schemas.change_requests import ChangeRequestCreate, ChangeRequestUpdate
 from app.services import workflow
 from app.services.access import Action, ChangeRequestPolicy
 from app.services.audit_service import AuditService
-from app.services.references import change_request_reference
+from app.services.lookups import find_change_request
+from app.services.references import change_request_reference, save_with_next_number
 from app.services.risk import RiskAssessment, RiskClassifier
 
 logger = logging.getLogger(__name__)
 
-INVALID_MESSAGE = "There is a problem with the information you entered."
 EDITABLE_FIELDS = (
     "product_id",
     "title",
@@ -97,14 +97,9 @@ class ChangeRequestService:
         }
 
     def get_for(self, actor: AuthenticatedUser, change_id: int) -> ChangeRequestDetail:
-        change = self._find(change_id)
+        change = find_change_request(self._repos.change_requests, change_id)
         self._policy.require_view(actor, change)
         return self._detail(actor, change)
-
-    def available_actions(
-        self, actor: AuthenticatedUser, change: ChangeRequest
-    ) -> list[Action]:
-        return self._policy.actions(actor, change)
 
     def create(
         self, actor: AuthenticatedUser, data: ChangeRequestCreate
@@ -112,21 +107,26 @@ class ChangeRequestService:
         """Save a new draft with the next CR reference."""
         self._validate_references(data.product_id, data.standard_change_id)
         self._validate_planned_date(data.planned_date)
-        number = self._repos.change_requests.highest_reference_number() + 1
         now = self._clock.now()
-        change = self._repos.change_requests.add(
-            ChangeRequest(
-                reference=change_request_reference(number),
-                title=data.title,
-                description=data.description,
-                product_id=data.product_id,
-                requester_id=actor.id,
-                standard_change_id=data.standard_change_id,
-                status=ChangeStatus.DRAFT.value,
-                planned_date=data.planned_date,
-                created_at=now,
-                updated_at=now,
+
+        def save(number: int) -> ChangeRequest:
+            return self._repos.change_requests.add(
+                ChangeRequest(
+                    reference=change_request_reference(number),
+                    title=data.title,
+                    description=data.description,
+                    product_id=data.product_id,
+                    requester_id=actor.id,
+                    standard_change_id=data.standard_change_id,
+                    status=ChangeStatus.DRAFT.value,
+                    planned_date=data.planned_date,
+                    created_at=now,
+                    updated_at=now,
+                )
             )
+
+        change = save_with_next_number(
+            self._repos.change_requests.highest_reference_number, save
         )
         self._audit.record_change(AuditAction.CR_CREATED, actor.id, change)
         self._uow.commit()
@@ -195,14 +195,8 @@ class ChangeRequestService:
         self._uow.commit()
         return self._detail(actor, change)
 
-    def _find(self, change_id: int) -> ChangeRequest:
-        change = self._repos.change_requests.get(change_id)
-        if change is None:
-            raise NotFoundError("Change request not found.")
-        return change
-
     def _find_own(self, actor: AuthenticatedUser, change_id: int) -> ChangeRequest:
-        change = self._find(change_id)
+        change = find_change_request(self._repos.change_requests, change_id)
         self._policy.require_owner(actor, change)
         return change
 
@@ -232,12 +226,12 @@ class ChangeRequestService:
                     "Select a type of change from the list, or choose Something else"
                 )
         if problems:
-            raise ValidationFailedError(INVALID_MESSAGE, fields=problems)
+            raise ValidationFailedError(VALIDATION_MESSAGE, fields=problems)
 
     def _validate_planned_date(self, planned_date: date) -> None:
         if planned_date < self._clock.today():
             raise ValidationFailedError(
-                INVALID_MESSAGE,
+                VALIDATION_MESSAGE,
                 fields={"planned_date": "Planned date must be today or in the future"},
             )
 

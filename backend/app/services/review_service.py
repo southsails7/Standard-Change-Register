@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from app.auth.identity import AuthenticatedUser
 from app.clock import LONDON, Clock
-from app.exceptions import ConflictError, NotFoundError, PermissionDeniedError
+from app.exceptions import ConflictError, PermissionDeniedError
 from app.models import ChangeRequest, Review
 from app.models.enums import AuditAction, ChangeStatus
 from app.repositories.base import UnitOfWork
@@ -17,6 +17,7 @@ from app.repositories.review_repository import ReviewRepository
 from app.schemas.reviews import ReviewCreate
 from app.services import workflow
 from app.services.audit_service import AuditService
+from app.services.lookups import find_change_request
 
 logger = logging.getLogger(__name__)
 
@@ -66,9 +67,7 @@ class ReviewService:
         The status check is part of the UPDATE, so if two reviewers decide at
         once only one succeeds and the other gets ``ConflictError`` (rule 7).
         """
-        change = self._change_requests.get(change_id)
-        if change is None:
-            raise NotFoundError("Change request not found.")
+        change = find_change_request(self._change_requests, change_id)
         if change.is_raised_by(actor.id):
             self._block_own_review(actor, change)
         target = data.decision.outcome

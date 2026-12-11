@@ -40,7 +40,7 @@ Every error uses the same shape. `fields` appears only for validation errors.
 | 403 | `FORBIDDEN` | Signed in but not allowed (wrong role or not the owner) |
 | 404 | `NOT_FOUND` | Resource or `/api` path does not exist |
 | 405 | `METHOD_NOT_ALLOWED` | Wrong HTTP method for the path |
-| 409 | `CONFLICT` | Not allowed in the current state (for example an invalid workflow transition) |
+| 409 | `CONFLICT` | Not allowed in the current state (for example an invalid workflow transition), or someone else saved the same unique value at the same moment (try again) |
 | 422 | `VALIDATION_ERROR` | Body or query string failed validation; see `fields` |
 | 429 | `ACCOUNT_LOCKED` | Too many failed sign-ins; the account is locked for 15 minutes |
 | 500 | `INTERNAL_ERROR` | Unexpected error; details are only in the server log |

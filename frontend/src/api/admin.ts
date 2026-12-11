@@ -1,4 +1,4 @@
-import { apiGet, apiPatch, apiPost } from "./client";
+import { apiGetItems, apiPatch, apiPost } from "./client";
 
 export interface AdminProduct {
   id: number;
@@ -27,15 +27,11 @@ export interface StandardChangeInput {
   description: string;
 }
 
-interface ListResponse<T> {
-  items: T[];
-}
-
 const PRODUCTS = "/api/admin/products";
 const CATALOGUE = "/api/admin/standard-changes";
 
-export async function listAllProducts(): Promise<AdminProduct[]> {
-  return (await apiGet<ListResponse<AdminProduct>>(PRODUCTS)).items;
+export function listAllProducts() {
+  return apiGetItems<AdminProduct>(PRODUCTS);
 }
 
 export function createProduct(body: ProductInput) {
@@ -49,8 +45,8 @@ export function updateProduct(
   return apiPatch<AdminProduct>(`${PRODUCTS}/${id}`, body);
 }
 
-export async function listAllStandardChanges(): Promise<AdminStandardChange[]> {
-  return (await apiGet<ListResponse<AdminStandardChange>>(CATALOGUE)).items;
+export function listAllStandardChanges() {
+  return apiGetItems<AdminStandardChange>(CATALOGUE);
 }
 
 export function createStandardChange(body: StandardChangeInput) {

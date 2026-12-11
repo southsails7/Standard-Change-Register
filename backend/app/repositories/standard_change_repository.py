@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from sqlalchemy import Integer, cast, func, select
+from sqlalchemy import select
 
 from app.models import StandardChange
-from app.repositories.base import SqlAlchemyRepository
+from app.repositories.base import SqlAlchemyRepository, highest_number
 from app.services.references import STANDARD_CHANGE_PREFIX
 
 
@@ -39,10 +39,7 @@ class SqlAlchemyStandardChangeRepository(SqlAlchemyRepository[StandardChange]):
         return list(self._session.scalars(statement))
 
     def highest_code_number(self) -> int:
-        """Read the number part of every code ("SC-007" → 7) and take the
-        maximum, as for change request references (D30)."""
-        number = cast(
-            func.substr(StandardChange.code, len(STANDARD_CHANGE_PREFIX) + 1),
-            Integer,
+        """Codes are numbered like change request references (D30)."""
+        return highest_number(
+            self._session, StandardChange.code, STANDARD_CHANGE_PREFIX
         )
-        return self._session.scalar(select(func.max(number))) or 0
